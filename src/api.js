@@ -47,6 +47,7 @@ export const api = {
   nutzerListe: () => anfrage('/api/nutzer'),
   nutzer: (slug) => anfrage(`/api/nutzer?slug=${encodeURIComponent(slug)}`),
   deck: (aktion, id) => anfrage('/api/nutzer', { method: 'POST', body: { aktion, id } }),
+  deckMehrere: (ids) => anfrage('/api/nutzer', { method: 'POST', body: { aktion: 'mehrere', ids } }),
   fortschritt: (updates, { keepalive = false } = {}) =>
     anfrage('/api/fortschritt', { method: 'POST', body: { updates }, keepalive }),
 };

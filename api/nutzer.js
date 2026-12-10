@@ -2,6 +2,7 @@
 //   GET                 → { nutzer: [{ name, slug, anzahl }] }
 //   GET ?slug=…         → Deck dieser Person (Fortschritt nur für die eigene Person)
 //   POST { aktion, id } → eigenes Deck ändern ('hinzufuegen' | 'entfernen')
+//   POST { aktion: 'mehrere', ids } → mehrere Karten auf einmal hinzufügen (z. B. ein ganzes Deck übernehmen)
 import { anmeldung, fehler, sicher } from './_lib/auth.js';
 import { lesen, aktualisieren, auflisten } from './_lib/github.js';
 import { slug as zuSlug } from '../src/lib/text.js';
@@ -39,6 +40,29 @@ export default sicher(async (req, res) => {
       },
       restHeute: restHeute(datei.data, wer.rolle),
     });
+  }
+
+  if (req.method === 'POST' && req.body?.aktion === 'mehrere') {
+    const ids = req.body.ids;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 2000 || ids.some((x) => typeof x !== 'string')) {
+      return fehler(res, 400, 'Ungültige Anfrage.');
+    }
+    const vorhanden = new Set(((await lesen('karten.json'))?.data?.karten ?? []).map((k) => k.id));
+    const gueltig = [...new Set(ids)].filter((x) => vorhanden.has(x));
+    let fehlt = false;
+    let hinzugefuegt = 0;
+    const neu = await aktualisieren(`nutzer/${wer.slug}.json`, (data) => {
+      if (!data) { fehlt = true; return undefined; }
+      const deck = data.deck ?? [];
+      const drin = new Set(deck);
+      const dazu = gueltig.filter((x) => !drin.has(x));
+      hinzugefuegt = dazu.length;
+      if (!dazu.length) return undefined;
+      data.deck = [...deck, ...dazu];
+      return data;
+    }, `Deck ${wer.slug}: + ${gueltig.length} Karten`);
+    if (fehlt) return fehler(res, 401, 'Bitte melde dich neu an.');
+    return res.status(200).json({ deck: neu.deck, hinzugefuegt });
   }
 
   if (req.method === 'POST') {

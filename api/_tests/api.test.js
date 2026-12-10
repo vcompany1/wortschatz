@@ -157,6 +157,13 @@ describe('/api/nutzer', () => {
     expect(JSON.parse(dateien.get('nutzer/victor.json').text).deck).toEqual(['erziehung', 'geduld']);
   });
 
+  it('fügt mehrere Karten auf einmal hinzu (Reihenfolge bleibt, unbekannte und doppelte werden ignoriert)', async () => {
+    const r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'mehrere', ids: ['erziehung', 'gibtsnicht', 'geduld', 'erziehung'] } });
+    expect(r.body).toEqual({ deck: ['geduld', 'erziehung'], hinzugefuegt: 1 });
+    const r2 = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'mehrere', ids: ['erziehung'] } });
+    expect(r2.body.hinzugefuegt).toBe(0);
+  });
+
   it('lehnt unbekannte Karten ab', async () => {
     const r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'hinzufuegen', id: 'gibtsnicht' } });
     expect(r.status).toBe(404);

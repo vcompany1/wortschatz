@@ -46,6 +46,13 @@ export function DatenProvider({ sitzung, children }) {
     }
   }, [ich?.deck]);
 
+  /** Mehrere Karten auf einmal ins eigene Deck (z. B. ein ganzes Deck übernehmen). */
+  const deckUebernehmen = useCallback(async (ids) => {
+    const r = await api.deckMehrere(ids);
+    setIch((i) => ({ ...i, deck: r.deck }));
+    return r.hinzugefuegt;
+  }, []);
+
   /** Neue Karte lokal ergänzen (und ins eigene Deck, wie auf dem Server). */
   const karteHinzu = useCallback((k) => {
     setKarten((alle) => [...(alle ?? []).filter((x) => x.id !== k.id), k]);
@@ -70,7 +77,7 @@ export function DatenProvider({ sitzung, children }) {
   }, []);
 
   return (
-    <DatenKontext.Provider value={{ sitzung, karten, ich, fehler, laden, deckAendern, fortschrittSetzen, karteHinzu, karteErsetzen, karteWeg, restSetzen }}>
+    <DatenKontext.Provider value={{ sitzung, karten, ich, fehler, laden, deckAendern, deckUebernehmen, fortschrittSetzen, karteHinzu, karteErsetzen, karteWeg, restSetzen }}>
       {children}
     </DatenKontext.Provider>
   );

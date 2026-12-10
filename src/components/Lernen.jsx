@@ -4,6 +4,7 @@ import { bewerten, nochmal, warteschlange, einheiten, istRueck, basisId, heuteSt
 import { lueckenTeile } from '../lib/text.js';
 import { merken, senden } from '../lib/sync.js';
 import Rueckseite from './Rueckseite.jsx';
+import DeckStart from './DeckStart.jsx';
 
 const KNOEPFE = [
   { wert: 'schwer', text: 'Schwer' },
@@ -15,6 +16,7 @@ export default function Lernen({ onTab }) {
   const { karten, ich, fehler, laden, fortschrittSetzen, sitzung } = useDaten();
   const [sitzungDaten, setSitzungDaten] = useState(null); // { ids, pos, extraNeu, info, wiederholt: {id: anzahl}, zaehler }
   const [umgedreht, setUmgedreht] = useState(false);
+  const [mehrKarten, setMehrKarten] = useState(false);
   const heute = heuteStr();
 
   const kartenNachId = useMemo(() => new Map((karten ?? []).map((k) => [k.id, k])), [karten]);
@@ -35,7 +37,7 @@ export default function Lernen({ onTab }) {
   // Beim ersten Öffnen die Sitzung zusammenstellen.
   useEffect(() => {
     if (bereit && !sitzungDaten) starten(0);
-  }, [bereit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bereit, sitzungDaten]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (fehler) {
     return (
@@ -60,12 +62,8 @@ export default function Lernen({ onTab }) {
       <section className="seite">
         <h1 className="seiten-titel">Lernen</h1>
         <div className="fertig">
-          {deckLeer ? (
-            <>
-              <p className="leer-gross">Dein Deck ist noch leer</p>
-              <p>Füge unter «Karten» Wörter zu deinem Deck hinzu – dann kannst du hier üben.</p>
-              <button className="knopf haupt gross voll" onClick={() => onTab('karten')}>Zu den Karten</button>
-            </>
+          {deckLeer || mehrKarten ? (
+            <DeckStart leer={deckLeer} onTab={onTab} onFertig={() => { setMehrKarten(false); setSitzungDaten(null); }} />
           ) : (
             <>
               <p className="fertig-emoji" aria-hidden="true">🎉</p>
@@ -83,6 +81,7 @@ export default function Lernen({ onTab }) {
                 </button>
               )}
               {neuNoch === 0 && <p className="hinweis">Morgen geht es weiter.</p>}
+              <button className="knopf gross voll" onClick={() => setMehrKarten(true)}>Karten von der Klasse übernehmen</button>
             </>
           )}
         </div>

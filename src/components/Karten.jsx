@@ -12,7 +12,7 @@ const sortKey = (k) => k.schluessel.replace(/\([^)]*\)/g, '').replace(/[^\p{L}\s
 const sortieren = (a, b) => sortKey(a).localeCompare(sortKey(b), 'de');
 
 export default function Karten() {
-  const { karten, ich, fehler, laden, deckAendern, sitzung, karteErsetzen, karteWeg } = useDaten();
+  const { karten, ich, fehler, laden, deckAendern, deckUebernehmen, sitzung, karteErsetzen, karteWeg } = useDaten();
   const [bearbeiten, setBearbeiten] = useState(null); // Formularzustand
   const [loeschFrage, setLoeschFrage] = useState(false);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
@@ -48,6 +48,27 @@ export default function Karten() {
     if (q) liste = liste.filter((k) => k.schluessel.includes(q) || k.wort.toLowerCase().includes(suche.trim().toLowerCase()));
     return [...liste].sort(sortieren);
   }, [karten, ansicht, fremdesDeck, meinDeck, suche]);
+
+  // Karten dieser Ansicht, die noch nicht in meinem Deck sind (in der Reihenfolge des Decks / der Klasse).
+  const fehlende = useMemo(() => {
+    if (!karten || ansicht === 'mein') return [];
+    const existiert = new Set(karten.map((k) => k.id));
+    const quelle = ansicht === 'alle' ? karten.map((k) => k.id) : (fremdesDeck ?? []).filter((id) => existiert.has(id));
+    return quelle.filter((id) => !meinDeck.has(id));
+  }, [karten, ansicht, fremdesDeck, meinDeck]);
+
+  async function alleHinzufuegen() {
+    setMeldung('');
+    setBeschaeftigt(true);
+    try {
+      const n = await deckUebernehmen(fehlende);
+      setMeldung(`✓ ${n} ${n === 1 ? 'Karte' : 'Karten'} zu deinem Deck hinzugefügt.`);
+    } catch (e) {
+      setMeldung(e.message);
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
 
   async function umschalten(id) {
     setMeldung('');
@@ -175,6 +196,12 @@ export default function Karten() {
         </select>
       </label>
 
+      {fehlende.length > 0 && (
+        <button className="knopf voll" onClick={alleHinzufuegen} disabled={beschaeftigt}>
+          {beschaeftigt ? 'Einen Moment …' : `${fehlende.length} ${fehlende.length === 1 ? 'Karte' : 'Karten'} zu meinem Deck hinzufügen`}
+        </button>
+      )}
+
       <div className="suche">
         <input type="search" placeholder="Wort suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Wort suchen" />
       </div>
@@ -185,7 +212,7 @@ export default function Karten() {
           <button className="knopf haupt" onClick={laden}>Nochmals versuchen</button>
         </div>
       )}
-      {meldung && <p className="fehler">{meldung}</p>}
+      {meldung && <p className={meldung.startsWith('✓') ? 'erfolg' : 'fehler'}>{meldung}</p>}
       {!sichtbar && !fehler && <p className="hinweis">Karten werden geladen …</p>}
 
       {sichtbar && (
