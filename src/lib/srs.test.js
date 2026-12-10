@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { bewerten, warteschlange, plusTage, heuteStr, abstandText, START_EASE } from './srs.js';
+import { bewerten, nochmal, warteschlange, mischen, plusTage, heuteStr, abstandText, START_EASE } from './srs.js';
 
 const H = '2026-12-10';
+const OHNE_STREUUNG = { zufall: () => 0.5, ts: 1 };
+const b = (alt, wert, tag = H) => bewerten(alt, wert, tag, OHNE_STREUUNG);
 
 describe('plusTage / heuteStr', () => {
   it('rechnet über Monats- und Jahresgrenzen', () => {
@@ -11,34 +13,68 @@ describe('plusTage / heuteStr', () => {
   it('formatiert lokal', () => expect(heuteStr(new Date(2026, 0, 5))).toBe('2026-01-05'));
 });
 
-describe('bewerten', () => {
-  it('neue Karte: schwer → morgen, ease sinkt', () => {
-    const z = bewerten(undefined, 'schwer', H, 1);
-    expect(z).toMatchObject({ intervall: 1, ease: 2.3, faellig: '2026-12-11', wiederholungen: 1, erstmals: H, letzte: H, bewertung: 'schwer', ts: 1 });
+describe('bewerten – neue Karten (Lernphase)', () => {
+  it('schwer → morgen, ease sinkt', () => {
+    expect(b(undefined, 'schwer')).toMatchObject({ intervall: 1, ease: 2.3, faellig: '2026-12-11', wiederholungen: 1, erstmals: H, letzte: H, bewertung: 'schwer', ts: 1 });
   });
-  it('neue Karte: mittel → 2 Tage', () => {
-    expect(bewerten(undefined, 'mittel', H)).toMatchObject({ intervall: 2, ease: START_EASE, faellig: '2026-12-12' });
+  it('mittel → morgen', () => expect(b(undefined, 'mittel')).toMatchObject({ intervall: 1, ease: START_EASE }));
+  it('leicht → 3 Tage, ease steigt', () => expect(b(undefined, 'leicht')).toMatchObject({ intervall: 3, ease: 2.65 }));
+  it('am selben Tag nochmals bewertet: zählt neu, nicht vervielfacht', () => {
+    const z = b(undefined, 'mittel');
+    expect(b(z, 'mittel').intervall).toBe(1);
+    expect(b(z, 'leicht').intervall).toBe(3);
   });
-  it('neue Karte: leicht → 4 Tage, ease steigt', () => {
-    expect(bewerten(undefined, 'leicht', H)).toMatchObject({ intervall: 4, ease: 2.65, faellig: '2026-12-14' });
+  it('mehrmals «schwer» am selben Tag senkt ease nur einmal', () => {
+    const z = b(b(b(undefined, 'schwer'), 'schwer'), 'schwer');
+    expect(z.ease).toBe(2.3);
+    expect(z.wiederholungen).toBe(3);
   });
-  it('Intervalle wachsen mit ease', () => {
-    const z1 = { intervall: 4, ease: 2.5, erstmals: '2026-12-01', wiederholungen: 2 };
-    expect(bewerten(z1, 'mittel', H).intervall).toBe(10);
-    expect(bewerten(z1, 'leicht', H).intervall).toBe(13);
-    const z2 = bewerten(z1, 'schwer', H);
-    expect(z2.intervall).toBe(1);
-    expect(z2.erstmals).toBe('2026-12-01');
-    expect(z2.wiederholungen).toBe(3);
+});
+
+describe('bewerten – Wiederholungen', () => {
+  const z = { intervall: 4, ease: 2.5, erstmals: '2026-12-01', letzte: '2026-12-06', wiederholungen: 2, bewertung: 'mittel' };
+  it('mittel: intervall × ease', () => expect(b(z, 'mittel').intervall).toBe(10));
+  it('leicht: intervall × ease × 1.3, ease steigt', () => {
+    expect(b(z, 'leicht')).toMatchObject({ intervall: 13, ease: 2.65 });
+  });
+  it('schwer: zurück auf morgen, erstmals bleibt', () => {
+    expect(b(z, 'schwer')).toMatchObject({ intervall: 1, ease: 2.3, erstmals: '2026-12-01', wiederholungen: 3 });
+  });
+  it('mittel holt eine niedrige ease langsam zurück, aber nicht über 2.5', () => {
+    expect(b({ ...z, ease: 1.5 }, 'mittel').ease).toBe(1.55);
+    expect(b({ ...z, ease: 2.6 }, 'mittel').ease).toBe(2.6);
   });
   it('ease bleibt zwischen 1.3 und 3.0', () => {
-    let z;
-    for (let i = 0; i < 10; i++) z = bewerten(z, 'schwer', H);
-    expect(z.ease).toBe(1.3);
-    for (let i = 0; i < 20; i++) z = bewerten(z, 'leicht', H);
-    expect(z.ease).toBe(3);
+    let s = z;
+    for (let i = 0; i < 10; i++) s = b({ ...s, letzte: '2026-12-01' }, 'schwer');
+    expect(s.ease).toBe(1.3);
+    for (let i = 0; i < 20; i++) s = b({ ...s, letzte: '2026-12-01' }, 'leicht');
+    expect(s.ease).toBe(3);
   });
-  it('lehnt unbekannte Bewertungen ab', () => expect(() => bewerten(undefined, 'super', H)).toThrow());
+  it('streut Abstände um ±10 %', () => {
+    const lang = { ...z, intervall: 20 };
+    expect(bewerten(lang, 'mittel', H, { zufall: () => 0 }).intervall).toBe(45);     // 50 × 0.9
+    expect(bewerten(lang, 'mittel', H, { zufall: () => 0.999 }).intervall).toBe(55); // 50 × 1.1
+  });
+  it('lehnt unbekannte Bewertungen ab', () => expect(() => b(undefined, 'super')).toThrow());
+});
+
+describe('nochmal (in derselben Sitzung)', () => {
+  const alt = { intervall: 4 };
+  it('schwer: wieder nach 3, 5, 8 Karten, dann nicht mehr', () => {
+    expect(nochmal(alt, 'schwer', 0)).toBe(3);
+    expect(nochmal(alt, 'schwer', 1)).toBe(5);
+    expect(nochmal(alt, 'schwer', 2)).toBe(8);
+    expect(nochmal(alt, 'schwer', 3)).toBeNull();
+  });
+  it('neue Karte mit mittel: einmal nochmals', () => {
+    expect(nochmal(undefined, 'mittel', 0)).toBe(5);
+    expect(nochmal(alt, 'mittel', 0)).toBeNull();
+  });
+  it('leicht: nie', () => {
+    expect(nochmal(undefined, 'leicht', 0)).toBeNull();
+    expect(nochmal(alt, 'leicht', 0)).toBeNull();
+  });
 });
 
 describe('warteschlange', () => {
@@ -49,26 +85,38 @@ describe('warteschlange', () => {
     c: { faellig: '2026-12-08', ease: 2.5, erstmals: '2026-12-01' }, // überfällig
     d: { faellig: '2026-12-10', ease: 1.5, erstmals: '2026-12-01' }, // heute, schwieriger
   };
-  it('fällige zuerst (älteste, dann schwierigste), dann neue', () => {
-    const w = warteschlange(deck, fortschritt, H, 10);
-    expect(w.ids).toEqual(['c', 'd', 'b', 'e', 'f']);
+  const ohneMischen = () => 0.999999;
+
+  it('fällige nach Dringlichkeit, neue dazwischen verteilt', () => {
+    const w = warteschlange(deck, fortschritt, H, 10, 0, ohneMischen);
+    expect(w.ids).toEqual(['c', 'd', 'e', 'b', 'f']); // dringendste zuerst, neue verteilt
     expect(w).toMatchObject({ faellig: 3, neu: 2, neuUebrig: 0 });
   });
-  it('begrenzt neue Karten pro Tag, inkl. heute schon gelernte', () => {
+
+  it('begrenzt neue Karten pro Tag, inkl. heute schon gelernte, und nimmt die ältesten', () => {
     const f = { ...fortschritt, x: { faellig: '2026-12-12', ease: 2.5, erstmals: H } };
-    const w = warteschlange([...deck, 'x'], f, H, 2);
-    expect(w.ids).toEqual(['c', 'd', 'b', 'e']);
+    const w = warteschlange([...deck, 'x'], f, H, 2, 0, ohneMischen);
+    expect(w.ids.filter((id) => 'ef'.includes(id))).toEqual(['e']);
     expect(w).toMatchObject({ neu: 1, neuUebrig: 1 });
   });
+
   it('extraNeu erlaubt mehr neue Karten', () => {
-    const w = warteschlange(deck, {}, H, 2, 3);
-    expect(w.ids).toEqual(['a', 'b', 'c', 'd', 'e']);
+    const w = warteschlange(deck, {}, H, 2, 3, ohneMischen);
+    expect(new Set(w.ids)).toEqual(new Set(['a', 'b', 'c', 'd', 'e']));
   });
+
+  it('nur neue Karten: alle drin', () => {
+    expect(warteschlange(['a', 'b', 'c'], {}, H, 10).ids).toHaveLength(3);
+  });
+
   it('leeres Deck', () => expect(warteschlange([], {}, H, 10).ids).toEqual([]));
 });
 
-describe('abstandText', () => {
-  it('formatiert', () => {
+describe('mischen / abstandText', () => {
+  it('mischt ohne Elemente zu verlieren', () => {
+    expect(mischen([1, 2, 3, 4, 5]).sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+  it('formatiert Abstände', () => {
     expect(abstandText(1)).toBe('morgen');
     expect(abstandText(4)).toBe('in 4 Tagen');
     expect(abstandText(45)).toBe('in 2 Monaten');

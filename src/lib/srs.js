@@ -1,10 +1,17 @@
-// Wiederholung mit Abständen (vereinfachtes Anki, SPEC §4.4). Nur reine Funktionen.
+// Wiederholung mit Abständen (SPEC §4.4). Nur reine Funktionen.
+//
+// Lernpsychologische Grundlagen:
+//  1. Abrufübung (testing effect): Die Vorderseite zwingt zum aktiven Erinnern, bevor man die Lösung sieht.
+//  2. Verteiltes Lernen (spacing): Die Abstände wachsen, wenn man sich erinnert, und schrumpfen bei Fehlern.
+//  3. «Successive relearning» (Rawson & Dunlosky): Eine Karte, die man nicht wusste, kommt in derselben
+//     Sitzung wieder, bis man sie einmal richtig abrufen kann – erst dann gilt sie für heute als gelernt.
+//     Neue Karten werden nach dem ersten Sehen (wenn nicht «leicht») einmal in der Sitzung nochmals geprüft.
+//  4. Durchmischen (interleaving): Neue Karten werden zwischen die Wiederholungen verteilt und gemischt,
+//     damit man nicht die Reihenfolge lernt und ähnliche Wörter (Sonnenaufgang/Sonnenuntergang) sich
+//     nicht direkt hintereinander stören.
+//  5. Leichte Streuung der Abstände (±10 %), damit gemeinsam gelernte Karten nicht für immer zusammen kommen.
 //
 // Zustand pro Karte: { intervall, ease, faellig, wiederholungen, letzte, erstmals, bewertung, ts }
-//   intervall  Tage bis zur nächsten Wiederholung
-//   ease       Faktor (Start 2.5, min 1.3, max 3.0)
-//   faellig    'YYYY-MM-DD'
-//   erstmals   Tag der ersten Bewertung (zählt für das Tageslimit neuer Karten)
 
 export const START_EASE = 2.5;
 const MIN_EASE = 1.3;
@@ -23,27 +30,43 @@ export function plusTage(tag, n) {
   return heuteStr(new Date(y, m - 1, d + n));
 }
 
-/** Neuer Zustand nach einer Bewertung ('schwer' | 'mittel' | 'leicht'). */
-export function bewerten(alt, bewertung, heute, ts = Date.now()) {
+const runden2 = (x) => Math.round(x * 100) / 100;
+
+/**
+ * Neuer Zustand nach einer Bewertung ('schwer' | 'mittel' | 'leicht').
+ * optionen.zufall: Zufallsfunktion (0–1) für die Streuung; 0.5 = keine Streuung.
+ */
+export function bewerten(alt, bewertung, heute, { ts = Date.now(), zufall = Math.random } = {}) {
+  if (!['schwer', 'mittel', 'leicht'].includes(bewertung)) throw new Error(`Unbekannte Bewertung: ${bewertung}`);
+
+  const neuOderHeute = !alt || alt.letzte === heute; // Lernphase: neue Karte oder heute schon gesehen
   const intervallAlt = alt?.intervall ?? 0;
   let ease = alt?.ease ?? START_EASE;
   let intervall;
 
   if (bewertung === 'schwer') {
+    // Nicht gewusst: morgen wieder (und heute noch einmal, siehe nochmal()).
     intervall = 1;
-    ease = Math.max(MIN_EASE, ease - 0.2);
+    const schonHeuteBestraft = alt?.letzte === heute && alt?.bewertung === 'schwer';
+    if (!schonHeuteBestraft) ease = Math.max(MIN_EASE, ease - 0.2);
+  } else if (neuOderHeute) {
+    // Lernphase: Abstände ab heute neu beginnen, nicht vervielfachen.
+    intervall = bewertung === 'mittel' ? 1 : 3;
+    if (bewertung === 'leicht') ease = Math.min(MAX_EASE, ease + 0.15);
   } else if (bewertung === 'mittel') {
     intervall = Math.max(2, Math.round(intervallAlt * ease));
-  } else if (bewertung === 'leicht') {
+    if (ease < START_EASE) ease = Math.min(START_EASE, ease + 0.05); // langsam aus der «Schwer-Falle» heraus
+  } else {
     intervall = Math.max(4, Math.round(intervallAlt * ease * 1.3));
     ease = Math.min(MAX_EASE, ease + 0.15);
-  } else {
-    throw new Error(`Unbekannte Bewertung: ${bewertung}`);
   }
+
+  // ±10 % Streuung ab 3 Tagen
+  if (intervall >= 3) intervall = Math.max(3, Math.round(intervall * (0.9 + 0.2 * zufall())));
 
   return {
     intervall,
-    ease: Math.round(ease * 100) / 100,
+    ease: runden2(ease),
     faellig: plusTage(heute, intervall),
     wiederholungen: (alt?.wiederholungen ?? 0) + 1,
     letzte: heute,
@@ -51,6 +74,23 @@ export function bewerten(alt, bewertung, heute, ts = Date.now()) {
     bewertung,
     ts,
   };
+}
+
+/** Abstände (in Karten) für Wiederholungen innerhalb der Sitzung. */
+const ABSTAENDE = [3, 5, 8];
+const MAX_IN_SITZUNG = 3;
+
+/**
+ * Kommt die Karte in dieser Sitzung nochmals? Gibt den Abstand in Karten zurück oder null.
+ *  - «schwer»: ja, bis sie einmal mit mittel/leicht abgerufen wurde (höchstens 3 Mal).
+ *  - «mittel» beim allerersten Sehen einer neuen Karte: ja, einmal (Abruf nach kurzer Pause).
+ *  - sonst: nein.
+ */
+export function nochmal(alt, bewertung, schonWiederholt) {
+  if (schonWiederholt >= MAX_IN_SITZUNG) return null;
+  if (bewertung === 'schwer') return ABSTAENDE[schonWiederholt];
+  if (bewertung === 'mittel' && !alt) return ABSTAENDE[1];
+  return null;
 }
 
 /** Text für den Knopf: wann kommt die Karte wieder? */
@@ -61,12 +101,23 @@ export function abstandText(tage) {
   return monate <= 1 ? 'in 1 Monat' : `in ${monate} Monaten`;
 }
 
+/** Fisher-Yates mit austauschbarer Zufallsfunktion (für Tests). */
+export function mischen(liste, zufall = Math.random) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 /**
  * Warteschlange für heute:
- * 1. fällige Karten (faellig ≤ heute), nach faellig und dann nach ease (schwierigere zuerst)
- * 2. danach neue Karten in Deck-Reihenfolge, höchstens so viele wie heute noch erlaubt.
+ *  - fällige Karten (faellig ≤ heute): die am längsten überfälligen und schwierigsten zuerst,
+ *  - neue Karten: die ältesten im Deck (Lektionsreihenfolge), höchstens so viele wie heute noch erlaubt,
+ *    gemischt und gleichmässig zwischen die Wiederholungen verteilt.
  */
-export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0) {
+export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0, zufall = Math.random) {
   const faellige = [];
   const neue = [];
   let neuHeuteGelernt = 0;
@@ -86,13 +137,21 @@ export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0)
   });
 
   const erlaubtNeu = Math.max(0, neuProTag - neuHeuteGelernt) + extraNeu;
+  const heuteNeu = mischen(neue.slice(0, erlaubtNeu), zufall);
+
+  // Neue Karten gleichmässig zwischen die fälligen verteilen.
+  const ids = [];
+  const schritt = heuteNeu.length ? (faellige.length + heuteNeu.length) / heuteNeu.length : Infinity;
+  let f = 0, n = 0;
+  for (let i = 0; i < faellige.length + heuteNeu.length; i++) {
+    const neuDran = n < heuteNeu.length && (f >= faellige.length || i >= Math.round((n + 1) * schritt) - 1);
+    ids.push(neuDran ? heuteNeu[n++] : faellige[f++]);
+  }
+
   return {
-    ids: [...faellige, ...neue.slice(0, erlaubtNeu)],
+    ids,
     faellig: faellige.length,
-    neu: Math.min(neue.length, erlaubtNeu),
+    neu: heuteNeu.length,
     neuUebrig: Math.max(0, neue.length - erlaubtNeu),
   };
 }
-
-/** Wie viele Karten später kommt eine «schwere» Karte in derselben Sitzung nochmals? */
-export const SCHWER_WIEDER_NACH = 3;

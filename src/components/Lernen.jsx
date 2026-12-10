@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDaten } from '../daten.jsx';
-import { bewerten, warteschlange, heuteStr, abstandText, SCHWER_WIEDER_NACH } from '../lib/srs.js';
+import { bewerten, nochmal, warteschlange, heuteStr, abstandText } from '../lib/srs.js';
 import { merken, senden } from '../lib/sync.js';
 import Rueckseite from './Rueckseite.jsx';
 
@@ -12,7 +12,7 @@ const KNOEPFE = [
 
 export default function Lernen({ onTab }) {
   const { karten, ich, fehler, laden, fortschrittSetzen, sitzung } = useDaten();
-  const [sitzungDaten, setSitzungDaten] = useState(null); // { ids, pos, extraNeu, info, wiederholt:Set, zaehler }
+  const [sitzungDaten, setSitzungDaten] = useState(null); // { ids, pos, extraNeu, info, wiederholt: {id: anzahl}, zaehler }
   const [umgedreht, setUmgedreht] = useState(false);
   const heute = heuteStr();
 
@@ -22,7 +22,7 @@ export default function Lernen({ onTab }) {
   function starten(extraNeu = 0) {
     const deck = ich.deck.filter((id) => kartenNachId.has(id));
     const w = warteschlange(deck, ich.fortschritt, heute, ich.einstellungen?.neuProTag ?? 10, extraNeu);
-    setSitzungDaten({ ids: w.ids, pos: 0, extraNeu, info: w, wiederholt: new Set(), zaehler: { schwer: 0, mittel: 0, leicht: 0 } });
+    setSitzungDaten({ ids: w.ids, pos: 0, extraNeu, info: w, wiederholt: {}, zaehler: { schwer: 0, mittel: 0, leicht: 0 } });
     setUmgedreht(false);
   }
 
@@ -88,25 +88,34 @@ export default function Lernen({ onTab }) {
   const karte = kartenNachId.get(id);
   const zustand = ich.fortschritt[id];
 
+  const schonWiederholt = sitzungDaten.wiederholt[id] ?? 0;
+
   function bewerte(wert) {
     const neu = bewerten(zustand, wert, heute);
+    const abstand = nochmal(zustand, wert, schonWiederholt);
     fortschrittSetzen(id, neu);
     const anzahl = merken(sitzung.slug, id, neu);
     if (anzahl >= 10) senden(sitzung.slug);
 
     setSitzungDaten((s) => {
       const naechste = { ...s, pos: s.pos + 1, zaehler: { ...s.zaehler, [wert]: s.zaehler[wert] + 1 } };
-      if (wert === 'schwer' && !s.wiederholt.has(id)) {
+      if (abstand) {
         const neueIds = [...s.ids];
-        neueIds.splice(Math.min(s.pos + 1 + SCHWER_WIEDER_NACH, neueIds.length), 0, id);
+        neueIds.splice(Math.min(s.pos + 1 + abstand, neueIds.length), 0, id);
         naechste.ids = neueIds;
-        naechste.wiederholt = new Set(s.wiederholt).add(id);
+        naechste.wiederholt = { ...s.wiederholt, [id]: schonWiederholt + 1 };
       }
       if (naechste.pos >= naechste.ids.length) senden(sitzung.slug);
       return naechste;
     });
     setUmgedreht(false);
     window.scrollTo(0, 0);
+  }
+
+  /** Was passiert mit der Karte bei dieser Bewertung? (Text unter dem Knopf) */
+  function vorschau(wert) {
+    if (nochmal(zustand, wert, schonWiederholt)) return 'gleich nochmal';
+    return abstandText(bewerten(zustand, wert, heute, { zufall: () => 0.5 }).intervall);
   }
 
   return (
@@ -132,7 +141,7 @@ export default function Lernen({ onTab }) {
             {KNOEPFE.map((b) => (
               <button key={b.wert} className={`knopf bewertung-${b.wert}`} onClick={() => bewerte(b.wert)}>
                 <span>{b.text}</span>
-                <small>{abstandText(bewerten(zustand, b.wert, heute).intervall)}</small>
+                <small>{vorschau(b.wert)}</small>
               </button>
             ))}
           </div>

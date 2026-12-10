@@ -157,15 +157,24 @@ Se comprueba **dos veces**: con la entrada del alumno (antes de llamar a la IA) 
   - **Leicht** (verde) = me ha costado poco
 - Al terminar: «Fertig für heute! 🎉» y se sincroniza.
 
-**Algoritmo (Anki simplificado)**, estado por carta: `intervall` (días), `ease` (inicio 2.5), `faellig`:
+**Algoritmo** (en `src/lib/srs.js`, funciones puras con tests). Se basa en cinco principios de la psicología del aprendizaje:
 
-| Valoración | Nuevo `intervall` | `ease` | En la sesión |
+1. **Práctica de recuperación** (*testing effect*): primero el anverso, para obligar a recordar antes de ver la solución.
+2. **Repaso espaciado**: los intervalos crecen cuando se recuerda la palabra y vuelven a 1 día cuando se olvida.
+3. **Reaprendizaje sucesivo** (Rawson & Dunlosky): una carta «schwer» vuelve en la misma sesión, tras 3, 5 y 8 cartas (máx. 3 veces), hasta que se recuerda una vez con «mittel» o «leicht». Una carta **nueva** marcada «mittel» se vuelve a preguntar una vez tras 5 cartas.
+4. **Intercalado** (*interleaving*): las nuevas del día se mezclan y se reparten entre los repasos, para que no se aprenda el orden y las palabras parecidas no salgan seguidas.
+5. **Dispersión ±10 %** en intervalos ≥ 3 días, para que las cartas aprendidas juntas no vuelvan siempre juntas.
+
+Estado por carta: `intervall` (días), `ease` (inicio 2.5, rango 1.3–3.0), `faellig`, `letzte`, `erstmals`, `wiederholungen`, `bewertung`, `ts`.
+
+| Situación | schwer | mittel | leicht |
 |---|---|---|---|
-| schwer | 1 | −0.20 (mín. 1.3) | vuelve a salir unas 3 cartas después (una vez) |
-| mittel | `max(2, round(intervall × ease))` | igual | — |
-| leicht | `max(4, round(intervall × ease × 1.3))` | +0.15 (máx. 3.0) | — |
+| Carta nueva o ya vista hoy (fase de aprendizaje) | 1 día, ease −0.20 (una vez al día), **otra vez hoy** | 1 día (+ otra vez hoy si es nueva) | 3 días, ease +0.15 |
+| Repaso de días anteriores | 1 día, ease −0.20, **otra vez hoy** | `intervall × ease`, mín. 2; si ease < 2.5 sube +0.05 | `intervall × ease × 1.3`, mín. 4; ease +0.15 |
 
-`faellig = hoy + intervall`. Cola de la sesión: primero las vencidas (`faellig ≤ hoy`), ordenadas por `faellig` y después por `ease` ascendente (las más difíciles antes); luego hasta `NEW_CARDS_PER_DAY` nuevas, en el orden en que entraron en el deck. Toda la lógica va en `src/lib/srs.js` como funciones puras, con tests.
+Los botones muestran qué pasará: «gleich nochmal», «morgen», «in 4 Tagen»…
+
+**Cola de la sesión**: primero las vencidas (`faellig ≤ hoy`), ordenadas por `faellig` y luego por `ease` ascendente (las más difíciles antes). Las nuevas son las más antiguas del deck (orden de las lecciones), hasta `NEW_CARDS_PER_DAY` menos las ya empezadas hoy; se mezclan y se reparten entre los repasos. Al terminar: «Noch 10 neue Karten lernen».
 
 **Sincronización**: cada valoración se guarda al momento en `localStorage` (cola pendiente). Se envía en lote a `POST /api/fortschritt` cada 10 valoraciones, al terminar la sesión y en `visibilitychange → hidden` (`fetch` con `keepalive`). El servidor fusiona por carta y gana el `ts` más reciente. Así se evitan cientos de commits al día y funciona aunque se corte la conexión un momento.
 
