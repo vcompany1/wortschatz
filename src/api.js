@@ -30,7 +30,9 @@ async function anfrage(pfad, { method = 'GET', body, keepalive = false } = {}) {
   const daten = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && sitzung) beiAbmeldung();
-    throw new ApiFehler(daten.fehler || 'Da ist etwas schiefgelaufen.', res.status);
+    const fehler = new ApiFehler(daten.fehler || 'Da ist etwas schiefgelaufen.', res.status);
+    fehler.daten = daten;
+    throw fehler;
   }
   return daten;
 }
@@ -38,6 +40,10 @@ async function anfrage(pfad, { method = 'GET', body, keepalive = false } = {}) {
 export const api = {
   login: (pin, name, bestaetigt = false) => anfrage('/api/login', { method: 'POST', body: { pin, name, bestaetigt } }),
   karten: () => anfrage('/api/karten'),
+  generieren: (eingabe, neu = false) => anfrage('/api/generieren', { method: 'POST', body: { eingabe, neu } }),
+  karteSpeichern: (karte) => anfrage('/api/karten', { method: 'POST', body: { karte } }),
+  karteAendern: (id, karte) => anfrage(`/api/karten?id=${encodeURIComponent(id)}`, { method: 'PUT', body: { karte } }),
+  karteLoeschen: (id) => anfrage(`/api/karten?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
   nutzerListe: () => anfrage('/api/nutzer'),
   nutzer: (slug) => anfrage(`/api/nutzer?slug=${encodeURIComponent(slug)}`),
   deck: (aktion, id) => anfrage('/api/nutzer', { method: 'POST', body: { aktion, id } }),

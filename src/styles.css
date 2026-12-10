@@ -240,3 +240,35 @@ h1, h2, h3, p { margin: 0; }
 .luecke-leer { display: inline-block; min-width: 4.5em; border-bottom: 2px solid var(--gruen); margin: 0 2px; color: transparent; }
 .luecke-gefuellt { font-style: italic; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; background: var(--gruen-hell); }
 .luecke-gefuellt mark { background: none; color: var(--gruen); font-weight: 700; font-style: normal; }
+
+/* ---------- Formular / Neue Karte ---------- */
+.formular, .neu-form { display: flex; flex-direction: column; gap: 14px; }
+.feld { display: flex; flex-direction: column; gap: 6px; }
+.feld-label { font-weight: 600; font-size: 0.95rem; }
+.feld-hilfe { font-size: 0.8rem; color: var(--text-leise); }
+.feld input, .feld select, .feld textarea {
+  font: inherit; font-size: 1rem; color: var(--text);
+  border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; min-height: 48px;
+  background: var(--karte); width: 100%;
+}
+.feld textarea { resize: vertical; line-height: 1.4; }
+.feld input:focus, .feld select:focus, .feld textarea:focus { outline: 2px solid var(--gruen); outline-offset: 1px; }
+.feld-zeile { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.artikel-wahl { display: flex; gap: 6px; }
+.artikel-knopf { min-width: 54px; min-height: 48px; border-radius: 12px; border: 2px solid var(--linie); background: var(--karte); font-weight: 700; }
+.artikel-knopf.artikel-der.gewaehlt { border-color: var(--der); color: var(--der); }
+.artikel-knopf.artikel-die.gewaehlt { border-color: var(--die); color: var(--die); }
+.artikel-knopf.artikel-das.gewaehlt { border-color: var(--das); color: var(--das); }
+.merkmal-wahl { display: flex; gap: 14px; flex-wrap: wrap; }
+.haekchen { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.haekchen input { width: 20px; height: 20px; accent-color: var(--gruen); }
+.knopf-leiste { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.knopf-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.knopf.gefahr { color: var(--rot); }
+.knopf.gefahr-voll { background: var(--rot); border-color: var(--rot); color: #fff; }
+.erfolg { color: var(--das); font-weight: 600; text-align: center; }
+.info-box { background: var(--gruen-hell); color: var(--gruen); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+.hinweis.klein { font-size: 0.85rem; }
+.laedt-balken { height: 4px; border-radius: 999px; background: var(--linie); overflow: hidden; }
+.laedt-balken span { display: block; height: 100%; width: 35%; background: var(--gruen); border-radius: 999px; animation: laden 1.2s ease-in-out infinite; }
+@keyframes laden { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }

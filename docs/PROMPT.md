@@ -1,5 +1,7 @@
 # Prompt de generación de cartas
 
+El texto vive en `api/_lib/prompt.js`; un test (`api/_tests/prompt.test.js`) comprueba que es idéntico a este documento.
+
 La función `api/generieren.js` llama a la API de Anthropic con este system prompt y **una herramienta forzada** (`tool_choice: {type: "tool", name: "karte_erstellen"}`), para que la respuesta sea siempre un JSON válido con el esquema de la carta. No se parsea texto libre.
 
 - Modelo: `process.env.ANTHROPIC_MODEL` (por defecto `claude-haiku-5-5`, barato y suficiente para B1).

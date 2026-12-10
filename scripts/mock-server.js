@@ -8,7 +8,7 @@ import { join, extname, resolve } from 'node:path';
 
 const WURZEL = resolve(import.meta.dirname, '..');
 const DATEN = resolve(process.env.DATEN_ORDNER || join(WURZEL, '..', 'wortschatz-daten'));
-Object.assign(process.env, { DATA_REPO: 'mock/daten', DATA_BRANCH: 'test', GITHUB_TOKEN: 'mock', CLASS_PIN: '1234', TEACHER_PIN: '987654' });
+Object.assign(process.env, { DATA_REPO: 'mock/daten', DATA_BRANCH: 'test', GITHUB_TOKEN: 'mock', CLASS_PIN: '1234', TEACHER_PIN: '987654', ANTHROPIC_API_KEY: 'mock', DAILY_CARD_LIMIT: '20', NEW_CARDS_PER_DAY: '10' });
 
 // --- gefälschtes GitHub ---
 const dateien = new Map();
@@ -26,8 +26,25 @@ einlesen(DATEN);
 console.log(`Mock-Daten: ${dateien.size} Dateien aus ${DATEN}`);
 
 const echtesFetch = globalThis.fetch;
+// Gefälschte KI: baut aus der Eingabe eine plausible Karte (nur für die Oberfläche).
+function fakeKi(opts) {
+  const eingabe = JSON.parse(opts.body).messages[0].content.split('\n')[0].replace('Eingabe: ', '').trim();
+  const nomen = /^[A-ZÄÖÜ]/.test(eingabe) || /^(der|die|das) /i.test(eingabe);
+  const wort = eingabe.replace(/^(der|die|das) /i, '');
+  const input = nomen
+    ? { wort, wortart: 'Nomen', merkmale: [], artikel: 'die', plural: `die ${wort}en`, formen: null, rektion: null,
+        bedeutung: 'Eine Erklärung in einfachem Deutsch (Mock).', beispiele: [`Das ist ein Satz mit ${wort}.`, `Noch ein Satz mit ${wort}.`],
+        luecke: { satz: 'Hier ist ein Satz mit einer ___.', loesung: wort }, aehnlich: ['etwas Ähnliches'], gegenteil: [], wortfamilie: [], achtung: null, hinweis: null }
+    : { wort: eingabe, wortart: 'Verb', merkmale: ['reflexiv'], artikel: null, plural: null, formen: 'macht – machte – hat gemacht',
+        rektion: 'sich mit jdm. (Dat.) …', bedeutung: 'Mit einer Person einen Termin ausmachen (Mock).',
+        beispiele: ['Ich treffe mich mit Anna.', 'Wir haben uns für Samstag getroffen.'],
+        luecke: { satz: 'Wir haben uns für Freitag ___.', loesung: 'getroffen' }, aehnlich: ['sich treffen'], gegenteil: [], wortfamilie: [], achtung: 'Ein Hinweis (Mock).', hinweis: null };
+  return new Response(JSON.stringify({ content: [{ type: 'tool_use', name: 'karte_erstellen', input }] }), { status: 200 });
+}
+
 globalThis.fetch = async (url, opts = {}) => {
   const u = new URL(url);
+  if (u.hostname === 'api.anthropic.com') { await new Promise((r) => setTimeout(r, 800)); return fakeKi(opts); }
   if (u.hostname !== 'api.github.com') return echtesFetch(url, opts);
   const pfad = decodeURI(u.pathname.split('/contents/')[1] ?? '');
   const antwort = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

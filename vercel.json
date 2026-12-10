@@ -1,3 +1,6 @@
 {
-  "framework": "vite"
+  "framework": "vite",
+  "functions": {
+    "api/generieren.js": { "maxDuration": 30 }
+  }
 }

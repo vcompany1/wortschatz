@@ -3,13 +3,19 @@ import { api } from '../api.js';
 import { useDaten } from '../daten.jsx';
 import { schluessel } from '../lib/text.js';
 import Rueckseite from './Rueckseite.jsx';
+import Modal from './Modal.jsx';
+import KarteFormular, { zuFormular, ausFormular } from './KarteFormular.jsx';
+import { karteBereinigen } from '../lib/karte.js';
 
 // Sortieren nach dem Wort ohne Klammern und Satzzeichen, z. B. «jdm. (körperlich) einiges …» unter «e».
 const sortKey = (k) => k.schluessel.replace(/\([^)]*\)/g, '').replace(/[^\p{L}\s]/gu, '').trim();
 const sortieren = (a, b) => sortKey(a).localeCompare(sortKey(b), 'de');
 
 export default function Karten() {
-  const { karten, ich, fehler, laden, deckAendern, sitzung } = useDaten();
+  const { karten, ich, fehler, laden, deckAendern, sitzung, karteErsetzen, karteWeg } = useDaten();
+  const [bearbeiten, setBearbeiten] = useState(null); // Formularzustand
+  const [loeschFrage, setLoeschFrage] = useState(false);
+  const [beschaeftigt, setBeschaeftigt] = useState(false);
   const [ansicht, setAnsicht] = useState('alle'); // 'alle' | 'mein' | slug einer anderen Person
   const [personen, setPersonen] = useState([]);
   const [fremdesDeck, setFremdesDeck] = useState(null);
@@ -53,11 +59,65 @@ export default function Karten() {
   }
 
   const offen = offenId && karten?.find((k) => k.id === offenId);
-  if (offen) {
-    const drin = meinDeck.has(offen.id);
+
+  function schliessen() {
+    setOffenId(null);
+    setBearbeiten(null);
+    setMeldung('');
+  }
+
+  async function aenderungSpeichern() {
+    const { karte, fehler: f } = karteBereinigen(ausFormular(bearbeiten));
+    if (f) { setMeldung(f); return; }
+    setBeschaeftigt(true);
+    setMeldung('');
+    try {
+      const r = await api.karteAendern(offen.id, karte);
+      karteErsetzen(r.karte);
+      setBearbeiten(null);
+    } catch (e) {
+      setMeldung(e.message);
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
+
+  async function loeschen() {
+    setBeschaeftigt(true);
+    try {
+      const r = await api.karteLoeschen(offen.id);
+      karteWeg(offen.id, r);
+      setLoeschFrage(false);
+      schliessen();
+      setMeldung(r.geloescht ? 'Die Karte wurde gelöscht.' : 'Andere haben die Karte in ihrem Deck. Sie wurde nur aus deinem Deck entfernt.');
+    } catch (e) {
+      setLoeschFrage(false);
+      setMeldung(e.message);
+    } finally {
+      setBeschaeftigt(false);
+    }
+  }
+
+  if (offen && bearbeiten) {
     return (
       <section className="seite">
-        <button className="zurueck" onClick={() => { setOffenId(null); setMeldung(''); }}>
+        <h1 className="seiten-titel">Karte bearbeiten</h1>
+        <KarteFormular wert={bearbeiten} onChange={setBearbeiten} />
+        {meldung && <p className="fehler" role="alert">{meldung}</p>}
+        <div className="knopf-leiste">
+          <button className="knopf haupt gross voll" onClick={aenderungSpeichern} disabled={beschaeftigt}>{beschaeftigt ? 'Wird gespeichert …' : 'Speichern'}</button>
+          <button className="knopf gross voll" onClick={() => { setBearbeiten(null); setMeldung(''); }} disabled={beschaeftigt}>Abbrechen</button>
+        </div>
+      </section>
+    );
+  }
+
+  if (offen) {
+    const drin = meinDeck.has(offen.id);
+    const darfAendern = offen.eigene || sitzung.rolle === 'lehrerin';
+    return (
+      <section className="seite">
+        <button className="zurueck" onClick={schliessen}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           Zurück
         </button>
@@ -65,7 +125,31 @@ export default function Karten() {
         <button className={`knopf gross voll ${drin ? '' : 'haupt'}`} onClick={() => umschalten(offen.id)}>
           {drin ? 'Aus meinem Deck entfernen' : 'Zu meinem Deck hinzufügen'}
         </button>
+        {darfAendern && (
+          <div className="knopf-paar">
+            <button className="knopf gross" onClick={() => { setBearbeiten(zuFormular(offen)); setMeldung(''); window.scrollTo(0, 0); }}>Bearbeiten</button>
+            <button className="knopf gross gefahr" onClick={() => setLoeschFrage(true)}>Löschen</button>
+          </div>
+        )}
         {meldung && <p className="fehler">{meldung}</p>}
+
+        {loeschFrage && (
+          <Modal
+            titel="Karte löschen?"
+            aktionen={
+              <>
+                <button className="knopf" onClick={() => setLoeschFrage(false)} disabled={beschaeftigt}>Abbrechen</button>
+                <button className="knopf gefahr-voll" onClick={loeschen} disabled={beschaeftigt}>{beschaeftigt ? 'Einen Moment …' : 'Löschen'}</button>
+              </>
+            }
+          >
+            <p>
+              {sitzung.rolle === 'lehrerin'
+                ? `«${offen.wort}» wird für alle gelöscht.`
+                : `«${offen.wort}» wird gelöscht. Wenn andere die Karte schon in ihrem Deck haben, wird sie nur aus deinem Deck entfernt.`}
+            </p>
+          </Modal>
+        )}
       </section>
     );
   }

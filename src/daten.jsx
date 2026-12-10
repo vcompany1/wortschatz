@@ -46,13 +46,31 @@ export function DatenProvider({ sitzung, children }) {
     }
   }, [ich?.deck]);
 
+  /** Neue Karte lokal ergänzen (und ins eigene Deck, wie auf dem Server). */
+  const karteHinzu = useCallback((k) => {
+    setKarten((alle) => [...(alle ?? []).filter((x) => x.id !== k.id), k]);
+    setIch((i) => (i.deck.includes(k.id) ? i : { ...i, deck: [...i.deck, k.id] }));
+  }, []);
+
+  const karteErsetzen = useCallback((k) => {
+    setKarten((alle) => (alle ?? []).map((x) => (x.id === k.id ? k : x)));
+  }, []);
+
+  /** Nach dem Löschen: ganz weg oder nur aus meinem Deck. */
+  const karteWeg = useCallback((id, { geloescht }) => {
+    if (geloescht) setKarten((alle) => (alle ?? []).filter((x) => x.id !== id));
+    setIch((i) => ({ ...i, deck: i.deck.filter((x) => x !== id) }));
+  }, []);
+
+  const restSetzen = useCallback((rest) => setIch((i) => ({ ...i, restHeute: rest })), []);
+
   /** Lokalen Fortschritt nach einer Bewertung aktualisieren. */
   const fortschrittSetzen = useCallback((id, zustand) => {
     setIch((i) => ({ ...i, fortschritt: { ...i.fortschritt, [id]: zustand } }));
   }, []);
 
   return (
-    <DatenKontext.Provider value={{ sitzung, karten, ich, fehler, laden, deckAendern, fortschrittSetzen }}>
+    <DatenKontext.Provider value={{ sitzung, karten, ich, fehler, laden, deckAendern, fortschrittSetzen, karteHinzu, karteErsetzen, karteWeg, restSetzen }}>
       {children}
     </DatenKontext.Provider>
   );

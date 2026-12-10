@@ -7,7 +7,7 @@ import Navigation from './components/Navigation.jsx';
 import Karten from './components/Karten.jsx';
 import Lernen from './components/Lernen.jsx';
 import Profil from './components/Profil.jsx';
-import Bald from './components/Bald.jsx';
+import NeueKarte from './components/NeueKarte.jsx';
 
 export default function App() {
   const [sitzung, setSitzung] = useState(sitzungLaden);
@@ -40,7 +40,7 @@ export default function App() {
       <div className="app">
         <main className="inhalt">
           {tab === 'lernen' && <Lernen onTab={setTab} />}
-          {tab === 'neu' && <Bald titel="Neue Karte" text="Hier erstellst du bald neue Karten: Wort eingeben, die KI schreibt die Rückseite, du prüfst und speicherst." />}
+          {tab === 'neu' && <NeueKarte onTab={setTab} />}
           {tab === 'karten' && <Karten />}
           {tab === 'profil' && <Profil sitzung={sitzung} onAbmelden={abmelden} />}
         </main>

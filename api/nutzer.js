@@ -5,6 +5,7 @@
 import { anmeldung, fehler, sicher } from './_lib/auth.js';
 import { lesen, aktualisieren, auflisten } from './_lib/github.js';
 import { slug as zuSlug } from '../src/lib/text.js';
+import { restHeute } from './_lib/heute.js';
 
 export default sicher(async (req, res) => {
   const wer = await anmeldung(req, res);
@@ -36,6 +37,7 @@ export default sicher(async (req, res) => {
         neuProTag: Number(process.env.NEW_CARDS_PER_DAY) || 10,
         kartenProTag: wer.rolle === 'lehrerin' ? null : Number(process.env.DAILY_CARD_LIMIT) || 20,
       },
+      restHeute: restHeute(datei.data, wer.rolle),
     });
   }
 
