@@ -8,6 +8,7 @@ import Karten from './components/Karten.jsx';
 import Lernen from './components/Lernen.jsx';
 import Profil from './components/Profil.jsx';
 import NeueKarte from './components/NeueKarte.jsx';
+import Spielen from './components/Spielen.jsx';
 
 export default function App() {
   const [sitzung, setSitzung] = useState(sitzungLaden);
@@ -40,6 +41,7 @@ export default function App() {
       <div className="app">
         <main className="inhalt">
           {tab === 'lernen' && <Lernen onTab={setTab} />}
+          {tab === 'spielen' && <Spielen />}
           {tab === 'neu' && <NeueKarte onTab={setTab} />}
           {tab === 'karten' && <Karten />}
           {tab === 'profil' && <Profil sitzung={sitzung} onAbmelden={abmelden} />}

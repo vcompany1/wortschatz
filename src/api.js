@@ -48,6 +48,8 @@ export const api = {
   nutzer: (slug) => anfrage(`/api/nutzer?slug=${encodeURIComponent(slug)}`),
   deck: (aktion, id) => anfrage('/api/nutzer', { method: 'POST', body: { aktion, id } }),
   deckMehrere: (ids) => anfrage('/api/nutzer', { method: 'POST', body: { aktion: 'mehrere', ids } }),
+  rangliste: (deck, modus) => anfrage(`/api/spiel?deck=${encodeURIComponent(deck)}&modus=${modus}`),
+  spielErgebnis: (deck, modus, antworten) => anfrage('/api/spiel', { method: 'POST', body: { deck, modus, antworten } }),
   fortschritt: (updates, { keepalive = false } = {}) =>
     anfrage('/api/fortschritt', { method: 'POST', body: { updates }, keepalive }),
 };

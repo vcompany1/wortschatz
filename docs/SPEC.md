@@ -126,7 +126,7 @@ La API **no devuelve `erstelltVon`** a los alumnos: en su lugar añade `"eigene"
 
 ## 4. Funcionalidad (UI en alemán, ortografía suiza: `ss`)
 
-Navegación inferior con 4 pestañas: **Lernen · Neue Karte · Karten · Profil**.
+Navegación inferior con 5 pestañas: **Lernen · Spielen · Neue Karte · Karten · Profil**. «Spielen» (juego con rankings) está descrito en `docs/SPIEL.md`.
 
 ### 4.1 Karten (explorar)
 - Selector arriba: **Alle Karten** · **Mein Deck** · **Deck von …** (lista de alumnos con número de cartas). Nunca se muestra quién creó una carta.
@@ -202,7 +202,7 @@ Nombre, rol, cartas creadas, cartas en el deck, uso de hoy. Botón «Abmelden».
 
 ---
 
-## 5. API (5 funciones en `/api`)
+## 5. API (6 funciones en `/api`; `api/spiel.js` en `docs/SPIEL.md`)
 
 Todas exigen `x-pin` y `x-nutzer` (salvo `login`). Errores con `{ "fehler": "Mensaje en alemán" }`.
 
