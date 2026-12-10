@@ -153,3 +153,12 @@ describe('POST/PUT/DELETE /api/karten', () => {
     expect((await aufruf(karten, { method: 'DELETE', headers: LEHRERIN, query: { id: 'erziehung' } })).body).toEqual({ geloescht: true });
   });
 });
+
+describe('Anfrage an Anthropic', () => {
+  it('schickt keine veralteten Parameter (temperature)', async () => {
+    env.ki.antworten.push(KI_VERABREDEN);
+    await aufruf(generieren, { method: 'POST', headers: ANNA, body: { eingabe: 'sich verabreden' } });
+    expect(env.ki.aufrufe[0]).not.toHaveProperty('temperature');
+    expect(env.ki.aufrufe[0].max_tokens).toBe(1000);
+  });
+});

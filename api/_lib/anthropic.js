@@ -17,7 +17,6 @@ async function rufen(nachricht) {
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5',
       max_tokens: 1000,
-      temperature: 0.3,
       system: SYSTEM_PROMPT,
       tools: [WERKZEUG],
       tool_choice: { type: 'tool', name: WERKZEUG.name },

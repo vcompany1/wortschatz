@@ -5,7 +5,7 @@ El texto vive en `api/_lib/prompt.js`; un test (`api/_tests/prompt.test.js`) com
 La función `api/generieren.js` llama a la API de Anthropic con este system prompt y **una herramienta forzada** (`tool_choice: {type: "tool", name: "karte_erstellen"}`), para que la respuesta sea siempre un JSON válido con el esquema de la carta. No se parsea texto libre.
 
 - Modelo: `process.env.ANTHROPIC_MODEL` (por defecto `claude-haiku-5-5`, barato y suficiente para B1).
-- `max_tokens`: 1000. `temperature`: 0.3.
+- `max_tokens`: 1000. Sin `temperature`: los modelos actuales ya no admiten ese parámetro.
 - Mensaje de usuario: solo la entrada del alumno, p. ej. `Eingabe: sich verabreden`.
 - Si se pulsa «Neu generieren», se añade al mensaje: `Erstelle eine neue Version mit anderen Beispielsätzen.`
 
