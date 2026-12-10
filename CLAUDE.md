@@ -13,3 +13,9 @@ Lee `docs/SPEC.md` (qué construir) y `docs/PROMPT.md` (prompt y esquema de la I
 - **Pruebas** contra la rama `test` del repo de datos (`DATA_BRANCH=test`), nunca contra `main`.
 - La lógica de repetición (`src/lib/srs.js`) y `schluessel` son funciones puras y llevan tests (Vitest).
 - Stack: React + Vite + `vite-plugin-pwa`, JavaScript (sin TypeScript), CSS simple o CSS Modules. Nada de librerías de UI pesadas.
+
+## Vercel (ya configurado)
+- Proyecto `wortschatz` en el equipo Hobby «FlowBase». Producción: https://wortschatz-phi.vercel.app
+- El proyecto se creó con el preset «Other» porque el repo aún no tenía código. **En el paso 1 crea `vercel.json` con `{ "framework": "vite" }`** para que Vercel construya con Vite.
+- Variables ya definidas: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `GITHUB_TOKEN`, `DATA_REPO`, `CLASS_PIN`, `TEACHER_PIN`, `DAILY_CARD_LIMIT`, `NEW_CARDS_PER_DAY`. `DATA_BRANCH` vale `main` en Production y `test` en Preview/Development, así que los despliegues de prueba nunca tocan los datos reales.
+- Las claves son secretas en Vercel y `vercel env pull` no las descarga: para `vercel dev` en local, Víctor pega a mano en `.env.local` (que está en `.gitignore`) `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` y los PIN.
