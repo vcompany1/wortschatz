@@ -15,7 +15,7 @@ export function apiKonfigurieren({ aktuelleSitzung, abmelden }) {
   beiAbmeldung = abmelden;
 }
 
-async function anfrage(pfad, { method = 'GET', body } = {}) {
+async function anfrage(pfad, { method = 'GET', body, keepalive = false } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (sitzung) {
     headers['x-pin'] = sitzung.pin;
@@ -23,7 +23,7 @@ async function anfrage(pfad, { method = 'GET', body } = {}) {
   }
   let res;
   try {
-    res = await fetch(pfad, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    res = await fetch(pfad, { method, headers, body: body ? JSON.stringify(body) : undefined, keepalive });
   } catch {
     throw new ApiFehler('Keine Verbindung. Bist du online?', 0);
   }
@@ -38,4 +38,9 @@ async function anfrage(pfad, { method = 'GET', body } = {}) {
 export const api = {
   login: (pin, name, bestaetigt = false) => anfrage('/api/login', { method: 'POST', body: { pin, name, bestaetigt } }),
   karten: () => anfrage('/api/karten'),
+  nutzerListe: () => anfrage('/api/nutzer'),
+  nutzer: (slug) => anfrage(`/api/nutzer?slug=${encodeURIComponent(slug)}`),
+  deck: (aktion, id) => anfrage('/api/nutzer', { method: 'POST', body: { aktion, id } }),
+  fortschritt: (updates, { keepalive = false } = {}) =>
+    anfrage('/api/fortschritt', { method: 'POST', body: { updates }, keepalive }),
 };

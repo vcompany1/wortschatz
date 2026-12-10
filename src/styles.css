@@ -180,3 +180,53 @@ h1, h2, h3, p { margin: 0; }
 .modal-text { color: var(--text-leise); }
 .modal-aktionen { display: flex; flex-direction: column-reverse; gap: 10px; margin-top: 8px; }
 .modal-aktionen .knopf { width: 100%; }
+
+/* ---------- Auswahl (Decks) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.auswahl select {
+  width: 100%; min-height: 52px; font: inherit; font-size: 1.05rem; font-weight: 600;
+  border: 1px solid var(--linie); border-radius: 12px; padding: 12px 40px 12px 14px;
+  background: var(--karte) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235f6b68' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--text); appearance: none; -webkit-appearance: none;
+}
+.liste-rechts { display: flex; align-items: center; gap: 10px; }
+.im-deck { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+.im-deck.ja { background: var(--gruen-hell); color: var(--gruen); }
+.profil-zahlen { margin-top: 10px; }
+
+/* ---------- Lernen ---------- */
+.lernen-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.fortschrittsbalken { height: 6px; background: var(--linie); border-radius: 999px; overflow: hidden; }
+.fortschrittsbalken span { display: block; height: 100%; background: var(--gruen); transition: width 0.25s ease; }
+.vorderseite {
+  position: relative;
+  min-height: 46dvh;
+  background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 32px 20px; text-align: center;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.05);
+}
+.vorderseite:active { transform: scale(0.99); }
+.vorderseite-wort { font-size: 2rem; font-weight: 700; line-height: 1.25; }
+.vorderseite-wortart { color: var(--text-leise); }
+.vorderseite-tipp { position: absolute; bottom: 16px; font-size: 0.85rem; color: var(--text-leise); }
+.vorderseite .etikett.neu { position: absolute; top: 14px; left: 14px; }
+.bewertung {
+  position: sticky; bottom: calc(var(--nav-hoehe) + env(safe-area-inset-bottom) + 8px);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 8px; margin: 0 -8px;
+  background: color-mix(in srgb, var(--papier) 92%, transparent);
+  backdrop-filter: blur(6px); border-radius: 18px;
+}
+.bewertung .knopf { display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 64px; color: #fff; border: none; font-size: 1.05rem; }
+.bewertung .knopf small { font-weight: 500; font-size: 0.75rem; opacity: 0.9; }
+.bewertung-schwer { background: #c2410c; }
+.bewertung-mittel { background: #b7791f; }
+.bewertung-leicht { background: #15803d; }
+.fertig { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 32px 8px; color: var(--text-leise); }
+.fertig-emoji { font-size: 3rem; }
+.fertig-zahlen { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.zahl { padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; color: #fff; }
+.zahl.schwer { background: #c2410c; }
+.zahl.mittel { background: #b7791f; }
+.zahl.leicht { background: #15803d; }

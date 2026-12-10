@@ -2,6 +2,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import login from '../login.js';
 import karten from '../karten.js';
+import nutzer from '../nutzer.js';
+import fortschritt, { mischen } from '../fortschritt.js';
 import { _cacheLeeren, aktualisieren } from '../_lib/github.js';
 
 let dateien; // pfad → { text, sha }
@@ -15,7 +17,10 @@ function fakeGithub() {
     const antwort = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
     if (!opts.method || opts.method === 'GET') {
       const d = dateien.get(pfad);
-      if (!d) return antwort(404, {});
+      if (!d) {
+        const imOrdner = [...dateien.keys()].filter((k) => k.startsWith(pfad + '/')).map((k) => ({ type: 'file', name: k.slice(pfad.length + 1) }));
+        return imOrdner.length ? antwort(200, imOrdner) : antwort(404, {});
+      }
       return antwort(200, { content: Buffer.from(d.text).toString('base64'), encoding: 'base64', sha: d.sha });
     }
     if (opts.method === 'PUT') {
@@ -31,7 +36,7 @@ function fakeGithub() {
   });
 }
 
-function aufruf(handler, { method = 'GET', body, headers = {} } = {}) {
+function aufruf(handler, { method = 'GET', body, headers = {}, query = {} } = {}) {
   return new Promise((resolve) => {
     const res = {
       statusCode: 200, headersSent: false, _headers: {},
@@ -39,7 +44,7 @@ function aufruf(handler, { method = 'GET', body, headers = {} } = {}) {
       setHeader(k, v) { this._headers[k] = v; },
       json(b) { this.headersSent = true; resolve({ status: this.statusCode, body: b }); },
     };
-    handler({ method, body, headers }, res);
+    handler({ method, body, headers, query }, res);
   });
 }
 
@@ -117,5 +122,67 @@ describe('aktualisieren', () => {
     const neu = await aktualisieren('karten.json', (d) => ({ ...d, version: 2 }), 'test');
     expect(neu.version).toBe(2);
     expect(JSON.parse(dateien.get('karten.json').text).version).toBe(2);
+  });
+});
+
+const ANNA = { 'x-pin': '1234', 'x-nutzer': 'anna' };
+const ZUSTAND = { intervall: 2, ease: 2.5, faellig: '2026-12-12', wiederholungen: 1, letzte: '2026-12-10', erstmals: '2026-12-10', bewertung: 'mittel', ts: 100 };
+
+describe('/api/nutzer', () => {
+  beforeEach(() => {
+    dateien.set('nutzer/anna.json', { sha: 'a1', text: JSON.stringify({ name: 'Anna', slug: 'anna', deck: ['geduld'], fortschritt: { geduld: ZUSTAND } }) });
+    dateien.set('nutzer/victor.json', { sha: 'v1', text: JSON.stringify({ name: 'Víctor', slug: 'victor', deck: ['erziehung', 'geduld'], fortschritt: { geduld: ZUSTAND } }) });
+  });
+
+  it('listet alle Personen mit Anzahl Karten', async () => {
+    const r = await aufruf(nutzer, { headers: ANNA });
+    expect(r.body.nutzer).toEqual([{ name: 'Anna', slug: 'anna', anzahl: 1 }, { name: 'Víctor', slug: 'victor', anzahl: 2 }]);
+  });
+
+  it('zeigt den eigenen Fortschritt, aber nicht den anderer', async () => {
+    const eigen = await aufruf(nutzer, { headers: ANNA, query: { slug: 'anna' } });
+    expect(eigen.body.fortschritt.geduld).toBeTruthy();
+    expect(eigen.body.einstellungen).toEqual({ neuProTag: 10, kartenProTag: 20 });
+    const fremd = await aufruf(nutzer, { headers: ANNA, query: { slug: 'victor' } });
+    expect(fremd.body).toEqual({ name: 'Víctor', slug: 'victor', deck: ['erziehung', 'geduld'] });
+  });
+
+  it('fügt Karten zum eigenen Deck hinzu und entfernt sie', async () => {
+    let r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'hinzufuegen', id: 'erziehung' } });
+    expect(r.body.deck).toEqual(['geduld', 'erziehung']);
+    r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'hinzufuegen', id: 'erziehung' } });
+    expect(r.body.deck).toEqual(['geduld', 'erziehung']);
+    r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'entfernen', id: 'geduld' } });
+    expect(r.body.deck).toEqual(['erziehung']);
+    expect(JSON.parse(dateien.get('nutzer/victor.json').text).deck).toEqual(['erziehung', 'geduld']);
+  });
+
+  it('lehnt unbekannte Karten ab', async () => {
+    const r = await aufruf(nutzer, { method: 'POST', headers: ANNA, body: { aktion: 'hinzufuegen', id: 'gibtsnicht' } });
+    expect(r.status).toBe(404);
+  });
+});
+
+describe('/api/fortschritt', () => {
+  beforeEach(() => {
+    dateien.set('nutzer/anna.json', { sha: 'a1', text: JSON.stringify({ name: 'Anna', slug: 'anna', deck: ['geduld', 'erziehung'], fortschritt: { geduld: ZUSTAND } }) });
+  });
+
+  it('mischt nach ts und ignoriert ungültige Zustände', () => {
+    const { neu, geaendert } = mischen({ geduld: ZUSTAND }, {
+      geduld: { ...ZUSTAND, ts: 50, intervall: 99 },          // älter → ignoriert
+      erziehung: { ...ZUSTAND, ts: 200, bewertung: 'leicht' }, // neu
+      kaputt: { intervall: 'x' },                               // ungültig
+    });
+    expect(geaendert).toBe(1);
+    expect(neu.geduld.intervall).toBe(2);
+    expect(neu.erziehung.bewertung).toBe('leicht');
+    expect(neu.kaputt).toBeUndefined();
+  });
+
+  it('speichert den Fortschritt in der eigenen Datei', async () => {
+    const r = await aufruf(fortschritt, { method: 'POST', headers: ANNA, body: { updates: { erziehung: { ...ZUSTAND, ts: 300 } } } });
+    expect(r.body.gespeichert).toBe(1);
+    expect(JSON.parse(dateien.get('nutzer/anna.json').text).fortschritt.erziehung.ts).toBe(300);
   });
 });
