@@ -197,7 +197,7 @@ Todas exigen `x-pin` y `x-nutzer` (salvo `login`). Errores con `{ "fehler": "Men
 | Archivo | Método y ruta | Descripción |
 |---|---|---|
 | `api/login.js` | `POST /api/login` `{pin, name, bestaetigt?}` | → `{rolle, slug, name, existiert}` |
-| `api/karten.js` | `GET /api/karten` | Todas las cartas (con `eigene`). `Cache-Control: s-maxage=10, stale-while-revalidate=60` |
+| `api/karten.js` | `GET /api/karten` | Todas las cartas (con `eigene`). `Cache-Control: private, no-store` (la respuesta depende de quién pregunta; la caché de 10 s está en el servidor) |
 | | `POST /api/karten` `{karte}` | Guarda una carta nueva y la añade al deck del creador. 409 si es duplicada |
 | | `PUT /api/karten?id=…` `{karte}` | Edita (creador o profesora). Si cambia `wort`, recalcula `schluessel`, pero **no** el `id` |
 | | `DELETE /api/karten?id=…` | Reglas de §3 |
