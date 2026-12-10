@@ -36,3 +36,18 @@ export function gueltigerName(name) {
   const n = String(name ?? '').trim();
   return n.length >= 1 && n.length <= 30 && /^[\p{L}][\p{L} '\-]*$/u.test(n) && slug(n).length > 0;
 }
+
+/**
+ * Lückensatz in Teile zerlegen: [{ text }, { loesung }] – zum Anzeigen mit Lücken oder gefüllt.
+ * «Was ___ ihr in den Ferien ___?» + «habt … vor» → Text, «habt», Text, «vor», Text
+ */
+export function lueckenTeile(satz, loesung) {
+  const stuecke = String(satz).split('___');
+  const loesungen = String(loesung).split(/\s*…\s*/);
+  const teile = [];
+  stuecke.forEach((t, i) => {
+    if (t) teile.push({ text: t });
+    if (i < stuecke.length - 1) teile.push({ loesung: loesungen[i] ?? '' });
+  });
+  return teile;
+}

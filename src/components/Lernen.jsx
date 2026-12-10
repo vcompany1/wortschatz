@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDaten } from '../daten.jsx';
-import { bewerten, nochmal, warteschlange, heuteStr, abstandText } from '../lib/srs.js';
+import { bewerten, nochmal, warteschlange, einheiten, istRueck, basisId, heuteStr, abstandText } from '../lib/srs.js';
+import { lueckenTeile } from '../lib/text.js';
 import { merken, senden } from '../lib/sync.js';
 import Rueckseite from './Rueckseite.jsx';
 
@@ -19,9 +20,14 @@ export default function Lernen({ onTab }) {
   const kartenNachId = useMemo(() => new Map((karten ?? []).map((k) => [k.id, k])), [karten]);
   const bereit = karten && ich;
 
-  function starten(extraNeu = 0) {
+  /** Alle Lerneinheiten (vorwärts / rückwärts) meines Decks. */
+  function meineEinheiten() {
     const deck = ich.deck.filter((id) => kartenNachId.has(id));
-    const w = warteschlange(deck, ich.fortschritt, heute, ich.einstellungen?.neuProTag ?? 10, extraNeu);
+    return einheiten(deck, ich.fortschritt, (id) => Boolean(kartenNachId.get(id)?.luecke));
+  }
+
+  function starten(extraNeu = 0) {
+    const w = warteschlange(meineEinheiten(), ich.fortschritt, heute, ich.einstellungen?.neuProTag ?? 10, extraNeu);
     setSitzungDaten({ ids: w.ids, pos: 0, extraNeu, info: w, wiederholt: {}, zaehler: { schwer: 0, mittel: 0, leicht: 0 } });
     setUmgedreht(false);
   }
@@ -49,7 +55,7 @@ export default function Lernen({ onTab }) {
   // ---------- Fertig / nichts zu tun ----------
   if (pos >= ids.length) {
     const gelernt = zaehler.schwer + zaehler.mittel + zaehler.leicht;
-    const neuNoch = warteschlange(ich.deck.filter((id) => kartenNachId.has(id)), ich.fortschritt, heute, 0).neuUebrig;
+    const neuNoch = warteschlange(meineEinheiten(), ich.fortschritt, heute, 0).neuUebrig;
     return (
       <section className="seite">
         <h1 className="seiten-titel">Lernen</h1>
@@ -84,8 +90,9 @@ export default function Lernen({ onTab }) {
     );
   }
 
-  const id = ids[pos];
-  const karte = kartenNachId.get(id);
+  const id = ids[pos]; // Lerneinheit: «karten-id» oder «karten-id:r»
+  const rueck = istRueck(id);
+  const karte = kartenNachId.get(basisId(id));
   const zustand = ich.fortschritt[id];
 
   const schonWiederholt = sitzungDaten.wiederholt[id] ?? 0;
@@ -128,15 +135,29 @@ export default function Lernen({ onTab }) {
       {pos === 0 && <p className="hinweis">Heute fällig: {info.faellig} · Neu: {info.neu}</p>}
 
       {!umgedreht ? (
-        <button className="vorderseite" onClick={() => setUmgedreht(true)}>
-          {!zustand && <span className="etikett neu">neu</span>}
-          <span className="vorderseite-wort">{karte.wort}</span>
-          <span className="vorderseite-wortart">{karte.wortart}</span>
-          <span className="vorderseite-tipp">Tippen zum Umdrehen</span>
-        </button>
+        rueck ? (
+          <button className="vorderseite rueckwaerts" onClick={() => setUmgedreht(true)}>
+            {!zustand && <span className="etikett neu">neu</span>}
+            <span className="vorderseite-frage">Wie heisst das Wort?</span>
+            <span className="vorderseite-bedeutung">{karte.bedeutung}</span>
+            <span className="vorderseite-luecke">
+              {lueckenTeile(karte.luecke.satz, karte.luecke.loesung).map((t, i) =>
+                t.text != null ? <span key={i}>{t.text}</span> : <span key={i} className="luecke-leer">______</span>)}
+            </span>
+            <span className="vorderseite-wortart">{karte.wortart}</span>
+            <span className="vorderseite-tipp">{karte.wortart === 'Nomen' ? 'Sag das Wort mit Artikel – dann tippen' : 'Sag das Wort laut – dann tippen'}</span>
+          </button>
+        ) : (
+          <button className="vorderseite" onClick={() => setUmgedreht(true)}>
+            {!zustand && <span className="etikett neu">neu</span>}
+            <span className="vorderseite-wort">{karte.wort}</span>
+            <span className="vorderseite-wortart">{karte.wortart}</span>
+            <span className="vorderseite-tipp">Tippen zum Umdrehen</span>
+          </button>
+        )
       ) : (
         <>
-          <Rueckseite karte={karte} />
+          <Rueckseite karte={karte} mitLuecke={rueck} />
           <div className="bewertung" role="group" aria-label="Wie gut wusstest du es?">
             {KNOEPFE.map((b) => (
               <button key={b.wert} className={`knopf bewertung-${b.wert}`} onClick={() => bewerte(b.wert)}>

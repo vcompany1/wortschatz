@@ -66,6 +66,7 @@ Un archivo por usuario evita conflictos de escritura: cada uno solo escribe en e
 | `rektion` | string/null | «sich nach etw. (Dat.) erkundigen» |
 | `bedeutung` | string | explicación B1 en alemán |
 | `beispiele` | string[2] | |
+| `luecke` | `{satz, loesung}`/null | Frase nueva con `___` donde va la palabra, y la solución en su forma correcta («zugegeben»). Dos partes con « … » para verbos separables («habt … vor»). null si no tiene sentido. Se usa en la dirección inversa. |
 | `aehnlich`, `gegenteil`, `wortfamilie` | string[] (≤3) | |
 | `achtung` | string/null | confusiones típicas, CH/DE… |
 | `erstelltVon` | slug | **no se muestra en la UI** (solo sirve para permisos) |
@@ -164,6 +165,8 @@ Se comprueba **dos veces**: con la entrada del alumno (antes de llamar a la IA) 
 3. **Reaprendizaje sucesivo** (Rawson & Dunlosky): una carta «schwer» vuelve en la misma sesión, tras 3, 5 y 8 cartas (máx. 3 veces), hasta que se recuerda una vez con «mittel» o «leicht». Una carta **nueva** marcada «mittel» se vuelve a preguntar una vez tras 5 cartas.
 4. **Intercalado** (*interleaving*): las nuevas del día se mezclan y se reparten entre los repasos, para que no se aprenda el orden y las palabras parecidas no salgan seguidas.
 5. **Dispersión ±10 %** en intervalos ≥ 3 días, para que las cartas aprendidas juntas no vuelvan siempre juntas.
+
+6. **Dos direcciones**: además de *palabra → significado* (reconocer) está *significado + frase con hueco → palabra* (producir), que entrena el vocabulario activo. La dirección inversa se activa cuando la normal ya tiene un intervalo ≥ 3 días y la carta tiene `luecke`, y **nunca** salen las dos direcciones de la misma carta el mismo día (se respondería desde la memoria a corto plazo). Por eso `bedeutung` no puede contener la palabra ni su familia. Clave de progreso: `id` (normal) e `id:r` (inversa); cada una con su propio estado.
 
 Estado por carta: `intervall` (días), `ease` (inicio 2.5, rango 1.3–3.0), `faellig`, `letzte`, `erstmals`, `wiederholungen`, `bewertung`, `ts`.
 

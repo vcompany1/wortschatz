@@ -55,3 +55,18 @@ describe.runIf(existsSync(datenDatei))('karten.json', () => {
     }
   });
 });
+
+import { lueckenTeile } from './text.js';
+describe('lueckenTeile', () => {
+  it('eine Lücke', () => {
+    expect(lueckenTeile('Gute ___ braucht Zeit.', 'Erziehung')).toEqual([{ text: 'Gute ' }, { loesung: 'Erziehung' }, { text: ' braucht Zeit.' }]);
+  });
+  it('zwei Lücken (trennbares Verb)', () => {
+    expect(lueckenTeile('Was ___ ihr in den Ferien ___?', 'habt … vor')).toEqual([
+      { text: 'Was ' }, { loesung: 'habt' }, { text: ' ihr in den Ferien ' }, { loesung: 'vor' }, { text: '?' },
+    ]);
+  });
+  it('Lücke am Anfang', () => {
+    expect(lueckenTeile('___ wollte ich schlafen.', 'Eigentlich')[0]).toEqual({ loesung: 'Eigentlich' });
+  });
+});

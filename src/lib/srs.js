@@ -11,7 +11,13 @@
 //     nicht direkt hintereinander stören.
 //  5. Leichte Streuung der Abstände (±10 %), damit gemeinsam gelernte Karten nicht für immer zusammen kommen.
 //
-// Zustand pro Karte: { intervall, ease, faellig, wiederholungen, letzte, erstmals, bewertung, ts }
+//  6. Zwei Richtungen: Wort → Bedeutung (erkennen) und Bedeutung + Lückensatz → Wort (selbst produzieren).
+//     Die schwierigere Richtung «rückwärts» kommt erst dazu, wenn man das Wort schon etwas kennt
+//     (Intervall ≥ 3 Tage), und nie am selben Tag wie die andere Richtung derselben Karte –
+//     sonst antwortet man aus dem Kurzzeitgedächtnis statt aus dem Langzeitgedächtnis.
+//
+// Fortschritt-Schlüssel: «id» = vorwärts, «id:r» = rückwärts.
+// Zustand pro Schlüssel: { intervall, ease, faellig, wiederholungen, letzte, erstmals, bewertung, ts }
 
 export const START_EASE = 2.5;
 const MIN_EASE = 1.3;
@@ -101,6 +107,28 @@ export function abstandText(tage) {
   return monate <= 1 ? 'in 1 Monat' : `in ${monate} Monaten`;
 }
 
+export const RUECK = ':r';
+export const istRueck = (schluessel) => schluessel.endsWith(RUECK);
+export const basisId = (schluessel) => (istRueck(schluessel) ? schluessel.slice(0, -RUECK.length) : schluessel);
+const geschwister = (schluessel) => (istRueck(schluessel) ? basisId(schluessel) : schluessel + RUECK);
+
+/** Ab welchem Intervall (Tage) der Vorwärts-Richtung die Rückwärts-Richtung dazukommt. */
+export const RUECK_AB_TAGEN = 3;
+
+/**
+ * Alle Lerneinheiten eines Decks: jede Karte vorwärts, und rückwärts, sobald sie einen Lückensatz hat
+ * und vorwärts schon sitzt. hatLuecke(id) → boolean.
+ */
+export function einheiten(deck, fortschritt, hatLuecke) {
+  const out = [];
+  for (const id of deck) {
+    out.push(id);
+    const r = id + RUECK;
+    if (hatLuecke(id) && (fortschritt[r] || (fortschritt[id]?.intervall ?? 0) >= RUECK_AB_TAGEN)) out.push(r);
+  }
+  return out;
+}
+
 /** Fisher-Yates mit austauschbarer Zufallsfunktion (für Tests). */
 export function mischen(liste, zufall = Math.random) {
   const a = [...liste];
@@ -124,11 +152,11 @@ export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0,
 
   for (const id of deck) {
     const z = fortschritt[id];
+    if (z?.erstmals === heute) neuHeuteGelernt++;
+    // Geschwister heute schon geübt → diese Richtung erst an einem anderen Tag.
+    if (fortschritt[geschwister(id)]?.letzte === heute && z?.letzte !== heute) continue;
     if (!z) neue.push(id);
-    else {
-      if (z.erstmals === heute) neuHeuteGelernt++;
-      if (z.faellig <= heute) faellige.push(id);
-    }
+    else if (z.faellig <= heute) faellige.push(id);
   }
 
   faellige.sort((a, b) => {
@@ -136,8 +164,19 @@ export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0,
     return za.faellig.localeCompare(zb.faellig) || za.ease - zb.ease;
   });
 
+  // Nie beide Richtungen derselben Karte in einer Sitzung: vorwärts hat Vorrang.
+  const drin = new Set();
+  const ohneGeschwister = (liste) => liste.filter((id) => {
+    if (drin.has(basisId(id))) return false;
+    drin.add(basisId(id));
+    return true;
+  });
+  const faelligEinzeln = ohneGeschwister([...faellige].sort((a, b) => istRueck(a) - istRueck(b)));
+  faellige.splice(0, faellige.length, ...faellige.filter((id) => faelligEinzeln.includes(id)));
+
   const erlaubtNeu = Math.max(0, neuProTag - neuHeuteGelernt) + extraNeu;
-  const heuteNeu = mischen(neue.slice(0, erlaubtNeu), zufall);
+  const neueEinzeln = ohneGeschwister(neue);
+  const heuteNeu = mischen(neueEinzeln.slice(0, erlaubtNeu), zufall);
 
   // Neue Karten gleichmässig zwischen die fälligen verteilen.
   const ids = [];
@@ -152,6 +191,6 @@ export function warteschlange(deck, fortschritt, heute, neuProTag, extraNeu = 0,
     ids,
     faellig: faellige.length,
     neu: heuteNeu.length,
-    neuUebrig: Math.max(0, neue.length - erlaubtNeu),
+    neuUebrig: Math.max(0, neueEinzeln.length - erlaubtNeu),
   };
 }

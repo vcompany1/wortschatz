@@ -122,3 +122,33 @@ describe('mischen / abstandText', () => {
     expect(abstandText(45)).toBe('in 2 Monaten');
   });
 });
+
+import { einheiten, istRueck, basisId } from './srs.js';
+describe('zwei Richtungen', () => {
+  const hat = (id) => id !== 'ohne';
+  it('rückwärts erst ab Intervall ≥ 3 und nur mit Lückensatz', () => {
+    const f = { a: { intervall: 1 }, b: { intervall: 3 }, ohne: { intervall: 10 } };
+    expect(einheiten(['a', 'b', 'ohne', 'neu'], f, hat)).toEqual(['a', 'b', 'b:r', 'ohne', 'neu']);
+  });
+  it('einmal freigeschaltet bleibt rückwärts drin, auch wenn vorwärts wieder schwer war', () => {
+    const f = { a: { intervall: 1 }, 'a:r': { intervall: 2 } };
+    expect(einheiten(['a'], f, hat)).toEqual(['a', 'a:r']);
+  });
+  it('istRueck / basisId', () => {
+    expect(istRueck('a:r')).toBe(true);
+    expect(basisId('a:r')).toBe('a');
+    expect(basisId('a')).toBe('a');
+  });
+  it('nie beide Richtungen in derselben Sitzung (vorwärts hat Vorrang)', () => {
+    const f = {
+      a: { faellig: '2026-12-10', ease: 2.5, erstmals: '2026-12-01', letzte: '2026-12-05' },
+      'a:r': { faellig: '2026-12-09', ease: 2.5, erstmals: '2026-12-05', letzte: '2026-12-05' },
+    };
+    expect(warteschlange(['a', 'a:r'], f, H, 10).ids).toEqual(['a']);
+  });
+  it('neue Rückwärts-Karte nicht am Tag, an dem vorwärts geübt wurde', () => {
+    const f = { a: { faellig: '2026-12-14', ease: 2.5, erstmals: '2026-12-01', letzte: H, intervall: 4 } };
+    expect(warteschlange(['a', 'a:r'], f, H, 10).ids).toEqual([]);
+    expect(warteschlange(['a', 'a:r'], f, '2026-12-11', 10).ids).toEqual(['a:r']);
+  });
+});

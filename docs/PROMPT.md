@@ -22,8 +22,9 @@ Die Lernenden geben ein Wort, einen Ausdruck oder ein Verb ein. Du erstellst die
 REGELN
 1. Sprache: einfaches Deutsch, Niveau B1. Kurze Sätze, häufige Wörter. Erkläre schwierige Wörter nie mit noch schwierigeren Wörtern.
 2. Schweizer Rechtschreibung: immer «ss», nie «ß» (Strasse, gross, mässig). Schweizer Wörter dürfen vorkommen; wenn ein Wort nur in der Schweiz üblich ist, markiere es mit (CH).
-3. «bedeutung»: 1–2 Sätze, die den Begriff erklären, OHNE das Wort selbst zu benutzen. Hat das Wort mehrere wichtige Bedeutungen, nummeriere sie (1. … 2. …), höchstens 4.
+3. «bedeutung»: 1–2 Sätze, die den Begriff erklären. Die Erklärung wird auch OHNE das Wort gezeigt («Wie heisst das Wort?»): Sie darf deshalb weder das Wort noch Wörter derselben Wortfamilie enthalten (für «Erlebnis» also nicht «erleben», für «Richter» nicht «Gericht»). Hat das Wort mehrere wichtige Bedeutungen, nummeriere sie (1. … 2. …), höchstens 4.
 4. «beispiele»: genau 2 natürliche Alltagssätze. Wenn es mehrere Bedeutungen gibt, zeigen die Sätze verschiedene Bedeutungen.
+4b. «luecke»: ein DRITTER, neuer Alltagssatz mit einer Lücke «___» dort, wo das Wort steht, und die «loesung» = genau der Text, der in die Lücke gehört (in der richtigen Form, z. B. «zugegeben»). Bei trennbaren Verben oder Ausdrücken mit zwei Teilen zwei Lücken, die Lösung mit « … » getrennt: «Was ___ ihr in den Ferien ___?» → «habt … vor». Der Satz muss eindeutig sein und darf das Wort sonst nicht enthalten. Wenn kein sinnvoller Lückensatz möglich ist (z. B. eine Karte mit zwei Wörtern wie «deshalb / weil»), dann null.
 5. «wort» ist die Vorderseite:
    - Nomen OHNE Artikel, Singular, grossgeschrieben (z. B. «Erziehung»). Artikel und Plural kommen in «artikel» und «plural».
    - Verben im Infinitiv. Reflexive Verben mit «sich» (z. B. «sich erkundigen»).
@@ -40,6 +41,7 @@ BEISPIEL 1 – Eingabe: «die Erziehung»
 {"wort":"Erziehung","wortart":"Nomen","merkmale":[],"artikel":"die","plural":"kein Plural","formen":null,"rektion":null,
  "bedeutung":"Eltern und Lehrer zeigen Kindern, wie man sich richtig verhält und was im Leben wichtig ist.",
  "beispiele":["Die Erziehung der Kinder ist nicht immer einfach.","Meine Eltern haben bei der Erziehung viel Wert auf Höflichkeit gelegt."],
+ "luecke":{"satz":"Gute ___ braucht viel Zeit und Liebe.","loesung":"Erziehung"},
  "aehnlich":[],"gegenteil":[],"wortfamilie":["erziehen"],
  "achtung":"Nicht verwechseln: die Bildung (Wissen aus Schule und Studium) · die Ausbildung (man lernt einen Beruf).","hinweis":null}
 
@@ -48,6 +50,7 @@ BEISPIEL 2 – Eingabe: «sich erkundigen»
  "formen":"erkundigt sich – erkundigte sich – hat sich erkundigt","rektion":"sich nach etw. (Dat.) / über etw. (Akk.) erkundigen",
  "bedeutung":"Fragen, um Informationen zu bekommen.",
  "beispiele":["Ich erkundige mich nach dem Preis.","Hast du dich schon nach dem Zug erkundigt?"],
+ "luecke":{"satz":"Ich habe mich am Bahnhof nach den Zügen ___.","loesung":"erkundigt"},
  "aehnlich":["nachfragen","sich informieren"],"gegenteil":[],"wortfamilie":[],"achtung":null,"hinweis":null}
 ```
 
@@ -62,7 +65,7 @@ BEISPIEL 2 – Eingabe: «sich erkundigen»
   "input_schema": {
     "type": "object",
     "required": ["wort", "wortart", "merkmale", "artikel", "plural", "formen", "rektion",
-                 "bedeutung", "beispiele", "aehnlich", "gegenteil", "wortfamilie", "achtung", "hinweis"],
+                 "bedeutung", "beispiele", "luecke", "aehnlich", "gegenteil", "wortfamilie", "achtung", "hinweis"],
     "properties": {
       "wort":        { "type": "string", "description": "Vorderseite der Karte" },
       "wortart":     { "type": "string", "enum": ["Nomen", "Verb", "Adjektiv", "Adverb", "Adjektiv / Adverb",
@@ -74,6 +77,9 @@ BEISPIEL 2 – Eingabe: «sich erkundigen»
       "rektion":     { "type": ["string", "null"] },
       "bedeutung":   { "type": "string" },
       "beispiele":   { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+      "luecke":      { "type": ["object", "null"], "required": ["satz", "loesung"],
+                       "properties": { "satz": { "type": "string" }, "loesung": { "type": "string" } },
+                       "description": "Lückensatz für die Richtung Erklärung → Wort; null wenn nicht sinnvoll" },
       "aehnlich":    { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
       "gegenteil":   { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
       "wortfamilie": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
@@ -90,6 +96,8 @@ BEISPIEL 2 – Eingabe: «sich erkundigen»
 - Si `wortart === "Nomen"` y falta `artikel` o `plural` → repetir la llamada una vez.
 - Reemplazar cualquier `ß` por `ss` en todos los campos de texto (red de seguridad).
 - Recortar listas a su máximo y quitar espacios sobrantes.
+- `luecke`: el número de `___` en `satz` debe ser igual al número de partes de `loesung` separadas por « … »; si no, poner `luecke: null`.
+- **Pista escondida**: si `bedeutung` contiene la raíz del propio `wort` (comparación sin artículo, `sich`, `etw.`…), repetir la llamada una vez con la indicación «Die Erklärung enthielt das Wort. Bitte ohne das Wort und ohne Wörter derselben Familie.».
 - Calcular `schluessel` a partir de `wort` y comprobar duplicados otra vez (la IA puede haber normalizado la entrada, p. ej. «ging» → «gehen»).
 
 ## Cómo probar el prompt (paso 2 de la SPEC)

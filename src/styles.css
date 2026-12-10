@@ -230,3 +230,13 @@ h1, h2, h3, p { margin: 0; }
 .zahl.schwer { background: #c2410c; }
 .zahl.mittel { background: #b7791f; }
 .zahl.leicht { background: #15803d; }
+
+/* ---------- Rückwärts: Bedeutung → Wort ---------- */
+.vorderseite.rueckwaerts { justify-content: flex-start; padding-top: 44px; padding-bottom: 48px; gap: 16px; text-align: left; align-items: stretch; }
+.vorderseite-frage { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gruen); font-weight: 700; text-align: center; }
+.vorderseite-bedeutung { font-size: 1.2rem; line-height: 1.45; }
+.vorderseite-luecke { font-style: italic; color: var(--text-leise); font-size: 1.05rem; }
+.vorderseite.rueckwaerts .vorderseite-wortart { text-align: center; }
+.luecke-leer { display: inline-block; min-width: 4.5em; border-bottom: 2px solid var(--gruen); margin: 0 2px; color: transparent; }
+.luecke-gefuellt { font-style: italic; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; background: var(--gruen-hell); }
+.luecke-gefuellt mark { background: none; color: var(--gruen); font-weight: 700; font-style: normal; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sprechen, stoppen, kannSprechen } from '../lib/sprechen.js';
+import { lueckenTeile } from '../lib/text.js';
 
 /** Titel der Rückseite: bei Nomen mit farbigem Artikel. */
 export function titelText(k) {
@@ -16,7 +17,7 @@ function Liste({ titel, eintraege }) {
   );
 }
 
-export default function Rueckseite({ karte: k }) {
+export default function Rueckseite({ karte: k, mitLuecke = false }) {
   const [spricht, setSpricht] = useState(false);
   useEffect(() => () => stoppen(), []);
 
@@ -56,6 +57,13 @@ export default function Rueckseite({ karte: k }) {
           </button>
         )}
       </header>
+
+      {mitLuecke && k.luecke && (
+        <p className="luecke-gefuellt">
+          {lueckenTeile(k.luecke.satz, k.luecke.loesung).map((t, i) =>
+            t.text != null ? <span key={i}>{t.text}</span> : <mark key={i}>{t.loesung}</mark>)}
+        </p>
+      )}
 
       <div className="abschnitt">
         <h3>Bedeutung</h3>
