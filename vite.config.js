@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // Registrierung in src/main.jsx (mit automatischem Neuladen)
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Wortschatz',
@@ -24,6 +25,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Neue Version sofort aktivieren (src/main.jsx lädt die Seite dann einmal neu).
+        skipWaiting: true,
+        clientsClaim: true,
         // Die API nie aus dem Cache bedienen.
         navigateFallbackDenylist: [/^\/api\//],
       },
