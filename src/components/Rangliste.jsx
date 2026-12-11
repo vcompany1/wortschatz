@@ -8,12 +8,20 @@ export const zeitText = (ms) => {
 };
 
 /** Top 10 und die eigene Zeile (falls weiter unten). */
-function Liste({ zeilen, ich, wert, leerText }) {
-  if (!zeilen.length) return <p className="hinweis rangliste-leer">{leerText}</p>;
+function Liste({ zeilen, ich, wert, leerText, ohne = [] }) {
+  const nochNicht = ohne.length > 0 && (
+    <p className="noch-nicht">
+      Noch nicht gespielt: {ohne.map((z, i) => (
+        <span key={z.slug} className={z.slug === ich ? 'ich' : ''}>{i > 0 && ', '}{z.name}{z.slug === ich ? ' (du)' : ''}</span>
+      ))}
+    </p>
+  );
+  if (!zeilen.length) return <>{<p className="hinweis rangliste-leer">{leerText}</p>}{nochNicht}</>;
   const meinIndex = zeilen.findIndex((z) => z.slug === ich);
   const sichtbar = zeilen.slice(0, 10).map((z, i) => ({ ...z, platz: i + 1 }));
   if (meinIndex >= 10) sichtbar.push({ ...zeilen[meinIndex], platz: meinIndex + 1, abstand: true });
   return (
+    <>
     <ol className="rangliste">
       {sichtbar.map((z) => (
         <li key={z.slug} className={`${z.slug === ich ? 'ich' : ''} ${z.abstand ? 'abstand' : ''}`}>
@@ -23,13 +31,15 @@ function Liste({ zeilen, ich, wert, leerText }) {
         </li>
       ))}
     </ol>
+    {nochNicht}
+    </>
   );
 }
 
 export default function Rangliste({ daten, ich, deckName, modus }) {
   const [zeitraum, setZeitraum] = useState('woche');
   if (!daten) return <p className="hinweis">Rangliste wird geladen …</p>;
-  const { deck, gesamt, klasse } = daten;
+  const { deck, gesamt, gesamtOhne = [], klasse } = daten;
   const rekord = daten.ich?.rekordWoche;
   const rekordAllzeit = daten.ich?.rekordAllzeit;
   const prozent = Math.min(100, Math.round((klasse.richtig / klasse.ziel) * 100));
@@ -60,6 +70,7 @@ export default function Rangliste({ daten, ich, deckName, modus }) {
           </div>
           <Liste
             zeilen={deck[zeitraum]}
+            ohne={deck[`${zeitraum}Ohne`] ?? []}
             ich={ich}
             wert={(z) => (modus === 'runde' ? `${z.punkte} P. · ${zeitText(z.zeitMs)}` : `${z.punkte} P. · ${z.richtig} richtig`)}
             leerText={zeitraum === 'woche' ? 'Diese Woche hat hier noch niemand gespielt. Sei die/der Erste!' : 'Noch keine Ergebnisse.'}
@@ -72,7 +83,7 @@ export default function Rangliste({ daten, ich, deckName, modus }) {
       <section className="rang-karte">
         <h3>Wochenwertung · richtige Antworten</h3>
         <p className="hinweis klein">Alle Spiele zählen. Wer viel übt, kommt nach oben – nicht nur wer schnell ist.</p>
-        <Liste zeilen={gesamt} ich={ich} wert={(z) => `${z.richtig} ✓`} leerText="Diese Woche hat noch niemand gespielt." />
+        <Liste zeilen={gesamt} ohne={gesamtOhne} ich={ich} wert={(z) => `${z.richtig} ✓`} leerText="Diese Woche hat noch niemand gespielt." />
       </section>
       <p className="hinweis klein">Die Wochenranglisten beginnen jeden Montag neu.</p>
     </div>

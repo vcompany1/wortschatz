@@ -30,14 +30,21 @@ export function ranglisten(nutzer, deck, modus, kw) {
       .filter(Boolean).sort(sortieren),
     allzeit: nutzer.map((n) => zeile(n, n.spiel?.rekorde?.[key]?.allzeit)).filter(Boolean).sort(sortieren),
   };
+  // Alle Angemeldeten erscheinen, auch wer noch nicht gespielt hat (dann am Ende, ohne Punkte).
+  const nachName = (a, b) => a.name.localeCompare(b.name, 'de');
+  if (deckListen) {
+    for (const z of ['woche', 'allzeit']) {
+      const drin = new Set(deckListen[z].map((x) => x.slug));
+      deckListen[`${z}Ohne`] = nutzer.filter((n) => !drin.has(n.slug)).map((n) => ({ name: n.name, slug: n.slug })).sort(nachName);
+    }
+  }
 
-  const gesamt = nutzer
-    .map((n) => { const s = wochenSpiel(n, kw); return s && { name: n.name, slug: n.slug, richtig: s.richtigWoche ?? 0, runden: s.rundenWoche ?? 0 }; })
-    .filter((x) => x && x.runden > 0)
-    .sort((a, b) => b.richtig - a.richtig || a.runden - b.runden);
+  const alle = nutzer.map((n) => { const s = wochenSpiel(n, kw); return { name: n.name, slug: n.slug, richtig: s?.richtigWoche ?? 0, runden: s?.rundenWoche ?? 0 }; });
+  const gesamt = alle.filter((x) => x.runden > 0).sort((a, b) => b.richtig - a.richtig || a.runden - b.runden);
+  const gesamtOhne = alle.filter((x) => x.runden === 0).map(({ name, slug }) => ({ name, slug })).sort(nachName);
 
   const klasse = { richtig: gesamt.reduce((s, x) => s + x.richtig, 0), ziel: KLASSENZIEL };
-  return { deck: deckListen, gesamt, klasse };
+  return { deck: deckListen, gesamt, gesamtOhne, klasse };
 }
 
 async function deckIds(deck, wer) {

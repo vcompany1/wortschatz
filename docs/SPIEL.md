@@ -33,6 +33,7 @@ Cada carta aparece **una sola vez** por partida mientras queden cartas, y nunca 
 
 - **Por deck y modo:** «Alle Karten» y cada «Deck von …», con las pestañas **Woche** y **Allzeit**. «Mein Deck» no tiene ranking propio porque es distinto para cada uno; solo cuenta para la clasificación semanal.
 - **Wochenwertung:** suma de respuestas correctas en todas las partidas de la semana.
+- **Todos los registrados aparecen**: quien aún no ha jugado sale debajo de cada lista como «Noch nicht gespielt: …», sin puesto ni medalla.
 - **Klassenziel:** 1000 respuestas correctas por semana entre todos, con una barra de progreso.
 - La semana es la ISO (de lunes a domingo), con la hora de Basilea.
 

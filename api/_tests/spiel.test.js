@@ -88,8 +88,20 @@ describe('GET /api/spiel', () => {
     expect(r.body.deck.woche.map((z) => z.slug)).toEqual(['anna', 'ben']);
     expect(r.body.deck.allzeit.map((z) => z.slug)).toEqual(['victor', 'anna', 'ben']);
     expect(r.body.gesamt.map((z) => [z.slug, z.richtig])).toEqual([['anna', 3], ['ben', 3]]);
+    expect(r.body.gesamtOhne.map((z) => z.slug)).toEqual(['victor']);
+    expect(r.body.deck.wocheOhne.map((z) => z.slug)).toEqual(['victor']);
+    expect(r.body.deck.allzeitOhne).toEqual([]);
     expect(r.body.klasse).toEqual({ richtig: 6, ziel: 1000 });
     expect(r.body.ich.rekordWoche.punkte).toBe(460);
+  });
+
+  it('alle Angemeldeten stehen in der Wochenwertung, auch ohne Spiel', async () => {
+    const r = await aufruf(spiel, { headers: ANNA, query: { deck: 'alle', modus: 'sprint' } });
+    expect(r.body.gesamt).toEqual([]);
+    expect(r.body.gesamtOhne.map((z) => z.name)).toEqual(['Anna', 'Ben', 'Víctor']);
+    expect(r.body.deck.woche).toEqual([]);
+    expect(r.body.deck.wocheOhne.map((z) => z.name)).toEqual(['Anna', 'Ben', 'Víctor']);
+    expect(r.body.klasse.richtig).toBe(0);
   });
 
   it('«Mein Deck» hat keine Deck-Rangliste', async () => {
