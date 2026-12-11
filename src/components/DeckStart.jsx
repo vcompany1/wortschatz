@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useDaten } from '../daten.jsx';
 
 export default function DeckStart({ onFertig, onTab, leer = true }) {
-  const { karten, ich, sitzung, deckUebernehmen } = useDaten();
+  const { karten, ich, sitzung, deckUebernehmen, gruppenWort } = useDaten();
   const [personen, setPersonen] = useState(null);
   const [laeuft, setLaeuft] = useState(null); // was gerade übernommen wird
   const [fehler, setFehler] = useState('');
@@ -39,7 +39,7 @@ export default function DeckStart({ onFertig, onTab, leer = true }) {
       {alle > 0 && (
         <button className="knopf haupt gross voll" disabled={Boolean(laeuft)}
           onClick={() => uebernehmen('alle', async () => karten.map((k) => k.id))}>
-          {laeuft === 'alle' ? 'Einen Moment …' : leer ? `Alle Karten der Klasse übernehmen (${alle})` : `Alle fehlenden Karten der Klasse (${alle})`}
+          {laeuft === 'alle' ? 'Einen Moment …' : leer ? `Alle Karten der ${gruppenWort} übernehmen (${alle})` : `Alle fehlenden Karten der ${gruppenWort} (${alle})`}
         </button>
       )}
 
@@ -61,7 +61,7 @@ export default function DeckStart({ onFertig, onTab, leer = true }) {
       )}
 
       <button className="knopf gross voll" disabled={Boolean(laeuft)} onClick={() => onTab('karten')}>Selbst Karten auswählen</button>
-      {!leer && alle === 0 && <p className="hinweis">Du hast schon alle Karten der Klasse in deinem Deck.</p>}
+      {!leer && alle === 0 && <p className="hinweis">Du hast schon alle Karten der {gruppenWort} in deinem Deck.</p>}
       {fehler && <p className="fehler">{fehler}</p>}
     </div>
   );

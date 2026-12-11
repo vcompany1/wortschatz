@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { ausstehendLaden, zusammenfuehren, senden } from './lib/sync.js';
+import { speicherName, istKlasse } from './lib/sitzung.js';
 
 const DatenKontext = createContext(null);
 export const useDaten = () => useContext(DatenKontext);
@@ -10,27 +11,29 @@ export function DatenProvider({ sitzung, children }) {
   const [karten, setKarten] = useState(null);
   const [ich, setIch] = useState(null); // { name, slug, deck, fortschritt, einstellungen }
   const [fehler, setFehler] = useState('');
+  const speicher = speicherName(sitzung); // Name der lokalen Warteschlange (pro Gruppe und Person)
+  const gruppenWort = istKlasse(sitzung) ? 'Klasse' : 'Gruppe';
 
   const laden = useCallback(async () => {
     setFehler('');
     try {
-      await senden(sitzung.slug); // erst ausstehende Bewertungen hochladen
+      await senden(speicher); // erst ausstehende Bewertungen hochladen
       const [k, n] = await Promise.all([api.karten(), api.nutzer(sitzung.slug)]);
       setKarten(k.karten);
-      setIch({ ...n, fortschritt: zusammenfuehren(n.fortschritt, ausstehendLaden(sitzung.slug)) });
+      setIch({ ...n, fortschritt: zusammenfuehren(n.fortschritt, ausstehendLaden(speicher)) });
     } catch (e) {
       setFehler(e.message);
     }
-  }, [sitzung.slug]);
+  }, [sitzung.slug, speicher]);
 
   useEffect(() => { laden(); }, [laden]);
 
   // Beim Verlassen der App (Tab wechseln, Bildschirm aus) ausstehende Bewertungen schicken.
   useEffect(() => {
-    const weg = () => { if (document.visibilityState === 'hidden') senden(sitzung.slug, { keepalive: true }); };
+    const weg = () => { if (document.visibilityState === 'hidden') senden(speicher, { keepalive: true }); };
     document.addEventListener('visibilitychange', weg);
     return () => document.removeEventListener('visibilitychange', weg);
-  }, [sitzung.slug]);
+  }, [speicher]);
 
   /** Karte zum eigenen Deck hinzufügen / entfernen (sofort anzeigen, dann speichern). */
   const deckAendern = useCallback(async (aktion, id) => {
@@ -77,7 +80,7 @@ export function DatenProvider({ sitzung, children }) {
   }, []);
 
   return (
-    <DatenKontext.Provider value={{ sitzung, karten, ich, fehler, laden, deckAendern, deckUebernehmen, fortschrittSetzen, karteHinzu, karteErsetzen, karteWeg, restSetzen }}>
+    <DatenKontext.Provider value={{ sitzung, speicher, gruppenWort, karten, ich, fehler, laden, deckAendern, deckUebernehmen, fortschrittSetzen, karteHinzu, karteErsetzen, karteWeg, restSetzen }}>
       {children}
     </DatenKontext.Provider>
   );

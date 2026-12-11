@@ -8,11 +8,12 @@ import { entwurfErstellen } from './_lib/anthropic.js';
 import { heuteZuerich, restHeute } from './_lib/heute.js';
 import { schluessel } from '../src/lib/text.js';
 import { fuerAnsicht } from './_lib/ansicht.js';
+import { datei, kartenLesen, deckMitAbos } from './_lib/gruppen.js';
 
 async function duplikatSuchen(wort, wer) {
   const s = schluessel(wort);
-  const karten = (await lesen('karten.json'))?.data?.karten ?? [];
-  const k = karten.find((x) => x.schluessel === s);
+  const { alle } = await kartenLesen(wer.gruppe); // eigene Karten der Gruppe + abonnierte
+  const k = alle.find((x) => x.schluessel === s);
   return k ? fuerAnsicht(k, wer) : null;
 }
 
@@ -25,10 +26,12 @@ export default sicher(async (req, res) => {
   if (!eingabe || eingabe.length > 80) return fehler(res, 400, 'Bitte gib ein Wort oder einen kurzen Ausdruck ein (höchstens 80 Zeichen).');
   if (!/\p{L}/u.test(eingabe)) return fehler(res, 400, 'Bitte gib ein Wort ein.');
 
-  const nutzerPfad = `nutzer/${wer.slug}.json`;
+  const nutzerPfad = datei(wer.gruppe, `nutzer/${wer.slug}.json`);
   const ich = await lesen(nutzerPfad, { frisch: true });
   if (!ich) return fehler(res, 401, 'Bitte melde dich neu an.');
-  const imDeck = (id) => (ich.data.deck ?? []).includes(id);
+  const { abo } = await kartenLesen(wer.gruppe);
+  const meinDeck = deckMitAbos(wer.slug, ich.data.deck ?? [], abo);
+  const imDeck = (id) => meinDeck.includes(id);
 
   // 1. Gibt es die Karte schon? Dann keine KI.
   if (!req.body?.neu) {

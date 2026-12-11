@@ -122,6 +122,22 @@ Sin cuentas ni contraseñas.
 
 La API **no devuelve `erstelltVon`** a los alumnos: en su lugar añade `"eigene": true/false` a cada carta. A la profesora sí se lo devuelve.
 
+### 3a. Grupos (`api/_lib/gruppen.js`)
+
+La app sirve a varios grupos separados. **El PIN decide el grupo**; cada grupo tiene sus propias personas, cartas, progreso, rankings y objetivo semanal. Nadie ve los datos de otro grupo.
+
+- **`klasse`** (la clase de alemán): PINs `CLASS_PIN` / `TEACHER_PIN` (variables de Vercel). Sus datos siguen en la raíz del repo de datos (`karten.json`, `nutzer/`), como antes.
+- **Otros grupos**: en `gruppen.json` del repo de datos. Los PIN se guardan **solo como hash** (`sha256("wortschatz:" + PIN)`), nunca en claro. Datos en `gruppen/<id>/karten.json` y `gruppen/<id>/nutzer/<slug>.json`.
+  ```json
+  { "gruppen": [ { "id": "freunde", "name": "Freunde & Familie", "ziel": 300,
+      "pinHash": "…", "leitungPinHash": "…",
+      "abos": [ { "gruppe": "klasse", "nutzer": "victor" } ] } ] }
+  ```
+  `leitungPinHash` da el rol `lehrerin` dentro de ese grupo (en la UI: «Gruppenleitung»). `ziel` = objetivo semanal de respuestas correctas (por defecto 1000).
+- **Abos (decks suscritos)**: un grupo puede suscribirse al deck de una persona de otro grupo. Esas cartas se leen en vivo de la fuente (no se copian), con id `<gruppe>~<id>` y los campos de vista `abo` (nombre de la persona), `aboGruppe` y `meinAbo`. En el grupo suscrito **solo se pueden leer**: estudiar, jugar, añadir al deck propio; editar o borrar → 403. Cuentan como duplicados al crear cartas. Quien tiene en el grupo el mismo slug que la persona suscrita las tiene **siempre en su deck** (Víctor ve su deck de la clase en los dos grupos).
+- **Varios grupos en un móvil**: el frontend guarda una lista de sesiones (`wortschatz.sitzungen` + `wortschatz.aktiv`); en el Profil se cambia de grupo o se entra en otro. Las valoraciones pendientes se guardan por grupo (`wortschatz.ausstehend.<slug>` en la clase, `wortschatz.ausstehend.<gruppe>.<slug>` en los demás).
+- **Crear un grupo**: añadir la entrada a `gruppen.json` y los archivos `gruppen/<id>/karten.json` (`{"version":1,"karten":[]}`) en el repo de datos. No hace falta tocar Vercel.
+
 ---
 
 ## 4. Funcionalidad (UI en alemán, ortografía suiza: `ss`)
@@ -198,7 +214,7 @@ Wortfamilie erziehen
 - Las secciones vacías no se muestran.
 
 ### 4.6 Profil
-Nombre, rol, cartas creadas, cartas en el deck, uso de hoy. Botón «Abmelden».
+Grupo, nombre, rol, cartas creadas, cartas en el deck. Otros grupos en los que está la persona («wechseln»), «Einer weiteren Gruppe beitreten» y «Abmelden» (solo del grupo actual).
 
 ---
 

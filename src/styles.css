@@ -353,3 +353,8 @@ h1, h2, h3, p { margin: 0; }
 .eigener-rekord strong { color: var(--gruen); }
 .rangliste li.ohne-spiel { color: var(--text-leise); }
 .rangliste li.ohne-spiel .platz { font-weight: 400; }
+
+/* Gruppen */
+.profil-gruppe { color: var(--gruen); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.gruppen-wahl h2 { font-size: 1rem; margin: 4px 0 8px; color: var(--text-leise); font-weight: 600; }
+.abo-hinweis { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 12px 16px; color: var(--text-leise); font-size: 0.95rem; }

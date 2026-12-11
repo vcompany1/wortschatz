@@ -8,7 +8,7 @@ Lee `docs/SPEC.md` (qué construir), `docs/PROMPT.md` (prompt y esquema de la IA
 - **Secretos solo en el servidor** (`process.env` dentro de `/api`). El frontend nunca llama a GitHub ni a Anthropic directamente.
 - **Máximo 12 funciones en Vercel (Hobby)**: hay 6 archivos en `/api` (login, karten, generieren, nutzer, fortschritt, spiel); el código compartido va en `api/_lib/` y los tests en `api/_tests/` (las carpetas con `_` no cuentan como funciones).
 - **El esquema de la carta es un contrato** entre `karten.json`, `PROMPT.md` y la UI. Si cambia un campo, se actualizan los tres.
-- **Permisos en el servidor**: el rol se calcula desde el PIN en cada petición; nunca se fía del cliente.
+- **Permisos en el servidor**: el rol y el **grupo** se calculan desde el PIN en cada petición; nunca se fía del cliente. Cada grupo tiene sus datos aparte (SPEC §3a); todo acceso a datos pasa por `datei(gruppe, …)` y `kartenLesen(gruppe)` de `api/_lib/gruppen.js`.
 - **Nada de `alert` / `confirm` / `prompt`**: modales propios.
 - **Pruebas** contra la rama `test` del repo de datos (`DATA_BRANCH=test`), nunca contra `main`.
 - La lógica de repetición (`src/lib/srs.js`) y `schluessel` son funciones puras y llevan tests (Vitest).

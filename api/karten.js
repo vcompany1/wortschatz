@@ -3,12 +3,14 @@
 //   POST { karte }      → neue Karte speichern (+ ins eigene Deck). 409 mit { duplikat } wenn es sie schon gibt.
 //   PUT ?id= { karte }  → bearbeiten (wer sie erstellt hat, oder Lehrperson)
 //   DELETE ?id=         → löschen (Regeln SPEC §3)
+// Alles innerhalb der Gruppe des PINs. Abonnierte Karten (Id mit «~») kann man hier nur lesen.
 import { anmeldung, fehler, sicher } from './_lib/auth.js';
 import { lesen, aktualisieren, auflisten } from './_lib/github.js';
 import { fuerAnsicht } from './_lib/ansicht.js';
 import { karteBereinigen } from '../src/lib/karte.js';
 import { schluessel, slug } from '../src/lib/text.js';
 import { heuteZuerich } from './_lib/heute.js';
+import { datei, kartenLesen, istAbo } from './_lib/gruppen.js';
 
 export { fuerAnsicht };
 
@@ -21,8 +23,10 @@ function eindeutigeId(basis, vorhandene) {
   return id;
 }
 
-async function deckAendern(nutzerSlug, aendern, nachricht) {
-  return aktualisieren(`nutzer/${nutzerSlug}.json`, (d) => {
+const ABO_TEXT = 'Diese Karte kommt aus einem abonnierten Deck. Hier kannst du sie nur lernen.';
+
+async function deckAendern(gruppe, nutzerSlug, aendern, nachricht) {
+  return aktualisieren(datei(gruppe, `nutzer/${nutzerSlug}.json`), (d) => {
     if (!d) return undefined;
     const neu = aendern(d.deck ?? []);
     if (neu === undefined) return undefined;
@@ -38,8 +42,8 @@ export default sicher(async (req, res) => {
 
   // ---------- GET ----------
   if (req.method === 'GET') {
-    const datei = await lesen('karten.json');
-    const karten = (datei?.data?.karten ?? []).map((k) => fuerAnsicht(k, wer));
+    const { alle } = await kartenLesen(wer.gruppe);
+    const karten = alle.map((k) => fuerAnsicht(k, wer));
     return res.status(200).json({ karten });
   }
 
@@ -51,9 +55,10 @@ export default sicher(async (req, res) => {
     if (f) return fehler(res, 400, f);
     const s = schluessel(karte.wort);
 
-    let duplikat = null;
+    const kartenPfad = datei(wer.gruppe, 'karten.json');
+    let duplikat = (await kartenLesen(wer.gruppe)).abo.find((k) => k.schluessel === s) ?? null;
     let gespeichert = null;
-    await aktualisieren('karten.json', (daten) => {
+    if (!duplikat) await aktualisieren(kartenPfad, (daten) => {
       const d = daten ?? structuredClone(leer);
       duplikat = d.karten.find((k) => k.schluessel === s) ?? null;
       if (duplikat) return undefined;
@@ -64,13 +69,15 @@ export default sicher(async (req, res) => {
 
     if (duplikat) return res.status(409).json({ fehler: 'Diese Karte gibt es schon.', duplikat: fuerAnsicht(duplikat, wer) });
 
-    await deckAendern(wer.slug, (deck) => (deck.includes(gespeichert.id) ? undefined : [...deck, gespeichert.id]),
+    await deckAendern(wer.gruppe, wer.slug, (deck) => (deck.includes(gespeichert.id) ? undefined : [...deck, gespeichert.id]),
       `Deck ${wer.slug}: + ${gespeichert.id}`);
     return res.status(201).json({ karte: fuerAnsicht(gespeichert, wer) });
   }
 
   const id = String(req.query?.id ?? '');
   if (!id) return fehler(res, 400, 'Welche Karte?');
+  if (istAbo(id)) return fehler(res, 403, ABO_TEXT);
+  const kartenPfad = datei(wer.gruppe, 'karten.json');
 
   // ---------- PUT: bearbeiten ----------
   if (req.method === 'PUT') {
@@ -80,7 +87,9 @@ export default sicher(async (req, res) => {
 
     let problem = null;
     let neu = null;
-    await aktualisieren('karten.json', (daten) => {
+    const abo = (await kartenLesen(wer.gruppe)).abo;
+    if (abo.some((k) => k.schluessel === s)) return fehler(res, 409, 'Eine Karte mit diesem Wort gibt es schon.');
+    await aktualisieren(kartenPfad, (daten) => {
       problem = null;
       const alt = daten?.karten.find((k) => k.id === id);
       if (!alt) { problem = [404, 'Diese Karte gibt es nicht mehr.']; return undefined; }
@@ -97,7 +106,7 @@ export default sicher(async (req, res) => {
 
   // ---------- DELETE ----------
   if (req.method === 'DELETE') {
-    const daten = (await lesen('karten.json', { frisch: true }))?.data;
+    const daten = (await lesen(kartenPfad, { frisch: true }))?.data;
     const karte = daten?.karten.find((k) => k.id === id);
     if (!karte) return fehler(res, 404, 'Diese Karte gibt es nicht mehr.');
     const istLehrerin = wer.rolle === 'lehrerin';
@@ -105,20 +114,20 @@ export default sicher(async (req, res) => {
 
     // Haben andere die Karte im Deck? Dann löscht eine Lernende sie nur aus ihrem eigenen Deck.
     if (!istLehrerin) {
-      const namen = (await auflisten('nutzer')).filter((n) => n.endsWith('.json') && n !== `${wer.slug}.json`);
-      const andere = await Promise.all(namen.map((n) => lesen(`nutzer/${n}`)));
+      const namen = (await auflisten(datei(wer.gruppe, 'nutzer'))).filter((n) => n.endsWith('.json') && n !== `${wer.slug}.json`);
+      const andere = await Promise.all(namen.map((n) => lesen(datei(wer.gruppe, `nutzer/${n}`))));
       if (andere.some((n) => n?.data?.deck?.includes(id))) {
-        await deckAendern(wer.slug, (deck) => (deck.includes(id) ? deck.filter((x) => x !== id) : undefined), `Deck ${wer.slug}: − ${id}`);
+        await deckAendern(wer.gruppe, wer.slug, (deck) => (deck.includes(id) ? deck.filter((x) => x !== id) : undefined), `Deck ${wer.slug}: − ${id}`);
         return res.status(200).json({ geloescht: false, ausDeckEntfernt: true });
       }
     }
 
-    await aktualisieren('karten.json', (d) => {
+    await aktualisieren(kartenPfad, (d) => {
       if (!d?.karten.some((k) => k.id === id)) return undefined;
       d.karten = d.karten.filter((k) => k.id !== id);
       return d;
     }, `Karte gelöscht: ${karte.wort} (${wer.slug})`);
-    await deckAendern(wer.slug, (deck) => (deck.includes(id) ? deck.filter((x) => x !== id) : undefined), `Deck ${wer.slug}: − ${id}`);
+    await deckAendern(wer.gruppe, wer.slug, (deck) => (deck.includes(id) ? deck.filter((x) => x !== id) : undefined), `Deck ${wer.slug}: − ${id}`);
     return res.status(200).json({ geloescht: true });
   }
 

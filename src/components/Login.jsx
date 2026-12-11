@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import Modal from './Modal.jsx';
 
-export default function Login({ onAngemeldet }) {
+export default function Login({ onAngemeldet, onAbbrechen = null }) {
   const [pin, setPin] = useState('');
   const [name, setName] = useState('');
   const [laedt, setLaedt] = useState(false);
@@ -17,7 +17,7 @@ export default function Login({ onAngemeldet }) {
       if (r.existiert && !r.bestaetigt) {
         setNachfrage({ name: r.name });
       } else {
-        onAngemeldet({ pin: pin.trim(), slug: r.slug, name: r.name, rolle: r.rolle });
+        onAngemeldet({ pin: pin.trim(), slug: r.slug, name: r.name, rolle: r.rolle, gruppe: r.gruppe });
       }
     } catch (e) {
       setFehler(e.message);
@@ -31,7 +31,7 @@ export default function Login({ onAngemeldet }) {
       <div className="login-kopf">
         <img src="/icon.svg" alt="" width="72" height="72" />
         <h1>Wortschatz</h1>
-        <p>Lernkarten für unsere Deutschklasse</p>
+        <p>{onAbbrechen ? 'Einer weiteren Gruppe beitreten' : 'Deutsch lernen mit Lernkarten'}</p>
       </div>
 
       <form
@@ -42,7 +42,7 @@ export default function Login({ onAngemeldet }) {
         }}
       >
         <label>
-          <span>PIN der Klasse</span>
+          <span>PIN deiner Gruppe</span>
           <input
             type="password"
             inputMode="numeric"
@@ -72,6 +72,9 @@ export default function Login({ onAngemeldet }) {
         <button className="knopf haupt gross" type="submit" disabled={laedt || !pin || !name.trim()}>
           {laedt ? 'Einen Moment …' : 'Los geht’s'}
         </button>
+        {onAbbrechen && (
+          <button className="knopf gross" type="button" onClick={onAbbrechen} disabled={laedt}>Abbrechen</button>
+        )}
       </form>
 
       {nachfrage && (

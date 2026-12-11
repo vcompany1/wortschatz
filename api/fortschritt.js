@@ -2,6 +2,7 @@
 // Pro Karte gewinnt der Zustand mit dem neueren ts.
 import { anmeldung, fehler, sicher } from './_lib/auth.js';
 import { aktualisieren } from './_lib/github.js';
+import { datei } from './_lib/gruppen.js';
 
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const BEWERTUNGEN = ['schwer', 'mittel', 'leicht'];
@@ -42,7 +43,7 @@ export default sicher(async (req, res) => {
 
   let fehlt = false;
   let anzahl = 0;
-  await aktualisieren(`nutzer/${wer.slug}.json`, (data) => {
+  await aktualisieren(datei(wer.gruppe, `nutzer/${wer.slug}.json`), (data) => {
     if (!data) { fehlt = true; return undefined; }
     const { neu, geaendert } = mischen(data.fortschritt, updates);
     anzahl = geaendert;

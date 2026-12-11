@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDaten } from '../daten.jsx';
 
 const MEDAILLEN = ['🥇', '🥈', '🥉'];
 
@@ -35,6 +36,7 @@ function Liste({ zeilen, ich, wert, leerText, ohne = [], ohneWert = 'noch nicht 
 
 export default function Rangliste({ daten, ich, deckName, modus }) {
   const [zeitraum, setZeitraum] = useState('woche');
+  const { gruppenWort } = useDaten();
   if (!daten) return <p className="hinweis">Rangliste wird geladen …</p>;
   const { deck, gesamt, gesamtOhne = [], klasse } = daten;
   const rekord = daten.ich?.rekordWoche;
@@ -50,7 +52,7 @@ export default function Rangliste({ daten, ich, deckName, modus }) {
         </p>
       )}
       <section className="rang-karte klassenziel">
-        <h3>Klassenziel diese Woche</h3>
+        <h3>{gruppenWort}nziel diese Woche</h3>
         <p><strong>{klasse.richtig}</strong> von {klasse.ziel} richtigen Antworten – alle zusammen</p>
         <div className="ziel-balken" aria-hidden="true"><span style={{ width: `${prozent}%` }} /></div>
         {prozent >= 100 && <p className="erfolg">Geschafft! 🎉</p>}

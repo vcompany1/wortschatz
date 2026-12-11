@@ -1,13 +1,9 @@
 // PIN-Prüfung und Rollen (SPEC §3). Die Rolle wird bei JEDER Anfrage aus dem PIN berechnet.
+// Der PIN bestimmt auch die Gruppe (api/_lib/gruppen.js).
 import { slug } from '../../src/lib/text.js';
+import { anmeldungAusPin } from './gruppen.js';
 
-export function rolleAusPin(pin) {
-  const p = String(pin ?? '').trim();
-  if (!p) return null;
-  if (process.env.TEACHER_PIN && p === String(process.env.TEACHER_PIN).trim()) return 'lehrerin';
-  if (process.env.CLASS_PIN && p === String(process.env.CLASS_PIN).trim()) return 'schueler';
-  return null;
-}
+export { anmeldungAusPin };
 
 const warten = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -18,15 +14,15 @@ export async function falscherPin(res) {
 }
 
 /**
- * Prüft x-pin und x-nutzer. Gibt { rolle, slug } zurück,
+ * Prüft x-pin und x-nutzer. Gibt { rolle, slug, gruppe } zurück,
  * oder schickt selbst eine Fehlerantwort und gibt null zurück.
  */
 export async function anmeldung(req, res) {
-  const rolle = rolleAusPin(req.headers['x-pin']);
-  if (!rolle) { await falscherPin(res); return null; }
+  const a = await anmeldungAusPin(req.headers['x-pin']);
+  if (!a) { await falscherPin(res); return null; }
   const nutzer = slug(decodeURIComponent(String(req.headers['x-nutzer'] ?? '')));
   if (!nutzer) { fehler(res, 401, 'Bitte melde dich neu an.'); return null; }
-  return { rolle, slug: nutzer };
+  return { rolle: a.rolle, gruppe: a.gruppe, slug: nutzer };
 }
 
 export function fehler(res, status, text) {

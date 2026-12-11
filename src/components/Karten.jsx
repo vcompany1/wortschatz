@@ -135,7 +135,7 @@ export default function Karten() {
 
   if (offen) {
     const drin = meinDeck.has(offen.id);
-    const darfAendern = offen.eigene || sitzung.rolle === 'lehrerin';
+    const darfAendern = !offen.abo && (offen.eigene || sitzung.rolle === 'lehrerin');
     return (
       <section className="seite">
         <button className="zurueck" onClick={schliessen}>
@@ -143,9 +143,16 @@ export default function Karten() {
           Zurück
         </button>
         <Rueckseite karte={offen} />
-        <button className={`knopf gross voll ${drin ? '' : 'haupt'}`} onClick={() => umschalten(offen.id)}>
-          {drin ? 'Aus meinem Deck entfernen' : 'Zu meinem Deck hinzufügen'}
-        </button>
+        {!offen.meinAbo && (
+          <button className={`knopf gross voll ${drin ? '' : 'haupt'}`} onClick={() => umschalten(offen.id)}>
+            {drin ? 'Aus meinem Deck entfernen' : 'Zu meinem Deck hinzufügen'}
+          </button>
+        )}
+        {offen.abo && (
+          <p className="abo-hinweis">{offen.meinAbo
+            ? `Aus deinem Deck in der ${offen.aboGruppe}. Ändern kannst du sie dort; hier ist sie immer aktuell.`
+            : `Aus dem Deck von ${offen.abo} (${offen.aboGruppe}). Hier kannst du die Karte lernen und spielen, aber nicht ändern.`}</p>
+        )}
         {darfAendern && (
           <div className="knopf-paar">
             <button className="knopf gross" onClick={() => { setBearbeiten(zuFormular(offen)); setMeldung(''); window.scrollTo(0, 0); }}>Bearbeiten</button>

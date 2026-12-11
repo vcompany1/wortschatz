@@ -13,7 +13,7 @@ const KNOEPFE = [
 ];
 
 export default function Lernen({ onTab }) {
-  const { karten, ich, fehler, laden, fortschrittSetzen, sitzung } = useDaten();
+  const { karten, ich, fehler, laden, fortschrittSetzen, speicher, gruppenWort } = useDaten();
   const [sitzungDaten, setSitzungDaten] = useState(null); // { ids, pos, extraNeu, info, wiederholt: {id: anzahl}, zaehler }
   const [umgedreht, setUmgedreht] = useState(false);
   const [mehrKarten, setMehrKarten] = useState(false);
@@ -81,7 +81,7 @@ export default function Lernen({ onTab }) {
                 </button>
               )}
               {neuNoch === 0 && <p className="hinweis">Morgen geht es weiter.</p>}
-              <button className="knopf gross voll" onClick={() => setMehrKarten(true)}>Karten von der Klasse übernehmen</button>
+              <button className="knopf gross voll" onClick={() => setMehrKarten(true)}>Karten von der {gruppenWort} übernehmen</button>
             </>
           )}
         </div>
@@ -100,8 +100,8 @@ export default function Lernen({ onTab }) {
     const neu = bewerten(zustand, wert, heute);
     const abstand = nochmal(zustand, wert, schonWiederholt);
     fortschrittSetzen(id, neu);
-    const anzahl = merken(sitzung.slug, id, neu);
-    if (anzahl >= 10) senden(sitzung.slug);
+    const anzahl = merken(speicher, id, neu);
+    if (anzahl >= 10) senden(speicher);
 
     setSitzungDaten((s) => {
       const naechste = { ...s, pos: s.pos + 1, zaehler: { ...s.zaehler, [wert]: s.zaehler[wert] + 1 } };
@@ -111,7 +111,7 @@ export default function Lernen({ onTab }) {
         naechste.ids = neueIds;
         naechste.wiederholt = { ...s.wiederholt, [id]: schonWiederholt + 1 };
       }
-      if (naechste.pos >= naechste.ids.length) senden(sitzung.slug);
+      if (naechste.pos >= naechste.ids.length) senden(speicher);
       return naechste;
     });
     setUmgedreht(false);
