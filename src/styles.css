@@ -351,5 +351,5 @@ h1, h2, h3, p { margin: 0; }
 .fehler-liste em { font-size: 0.95rem; }
 .eigener-rekord { text-align: center; color: var(--text-leise); }
 .eigener-rekord strong { color: var(--gruen); }
-.noch-nicht { color: var(--text-leise); font-size: 0.85rem; padding-top: 6px; border-top: 1px dashed var(--linie); }
-.noch-nicht .ich { font-weight: 700; color: var(--gruen); }
+.rangliste li.ohne-spiel { color: var(--text-leise); }
+.rangliste li.ohne-spiel .platz { font-weight: 400; }

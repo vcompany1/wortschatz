@@ -7,21 +7,13 @@ export const zeitText = (ms) => {
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s} s`;
 };
 
-/** Top 10 und die eigene Zeile (falls weiter unten). */
-function Liste({ zeilen, ich, wert, leerText, ohne = [] }) {
-  const nochNicht = ohne.length > 0 && (
-    <p className="noch-nicht">
-      Noch nicht gespielt: {ohne.map((z, i) => (
-        <span key={z.slug} className={z.slug === ich ? 'ich' : ''}>{i > 0 && ', '}{z.name}{z.slug === ich ? ' (du)' : ''}</span>
-      ))}
-    </p>
-  );
-  if (!zeilen.length) return <>{<p className="hinweis rangliste-leer">{leerText}</p>}{nochNicht}</>;
+/** Top 10 und die eigene Zeile (falls weiter unten), danach alle, die noch nicht gespielt haben. */
+function Liste({ zeilen, ich, wert, leerText, ohne = [], ohneWert = 'noch nicht gespielt' }) {
+  if (!zeilen.length && !ohne.length) return <p className="hinweis rangliste-leer">{leerText}</p>;
   const meinIndex = zeilen.findIndex((z) => z.slug === ich);
   const sichtbar = zeilen.slice(0, 10).map((z, i) => ({ ...z, platz: i + 1 }));
   if (meinIndex >= 10) sichtbar.push({ ...zeilen[meinIndex], platz: meinIndex + 1, abstand: true });
   return (
-    <>
     <ol className="rangliste">
       {sichtbar.map((z) => (
         <li key={z.slug} className={`${z.slug === ich ? 'ich' : ''} ${z.abstand ? 'abstand' : ''}`}>
@@ -30,9 +22,14 @@ function Liste({ zeilen, ich, wert, leerText, ohne = [] }) {
           <span className="rang-wert">{wert(z)}</span>
         </li>
       ))}
+      {ohne.map((z) => (
+        <li key={z.slug} className={`ohne-spiel ${z.slug === ich ? 'ich' : ''}`}>
+          <span className="platz">–</span>
+          <span className="rang-name">{z.name}{z.slug === ich ? ' (du)' : ''}</span>
+          <span className="rang-wert">{ohneWert}</span>
+        </li>
+      ))}
     </ol>
-    {nochNicht}
-    </>
   );
 }
 
@@ -72,7 +69,7 @@ export default function Rangliste({ daten, ich, deckName, modus }) {
             zeilen={deck[zeitraum]}
             ohne={deck[`${zeitraum}Ohne`] ?? []}
             ich={ich}
-            wert={(z) => (modus === 'runde' ? `${z.punkte} P. · ${zeitText(z.zeitMs)}` : `${z.punkte} P. · ${z.richtig} richtig`)}
+            wert={(z) => (modus === 'runde' ? `${z.punkte} P.` : `${z.punkte} P. · ${z.richtig} richtig`)}
             leerText={zeitraum === 'woche' ? 'Diese Woche hat hier noch niemand gespielt. Sei die/der Erste!' : 'Noch keine Ergebnisse.'}
           />
         </section>
@@ -83,7 +80,7 @@ export default function Rangliste({ daten, ich, deckName, modus }) {
       <section className="rang-karte">
         <h3>Wochenwertung · richtige Antworten</h3>
         <p className="hinweis klein">Alle Spiele zählen. Wer viel übt, kommt nach oben – nicht nur wer schnell ist.</p>
-        <Liste zeilen={gesamt} ohne={gesamtOhne} ich={ich} wert={(z) => `${z.richtig} ✓`} leerText="Diese Woche hat noch niemand gespielt." />
+        <Liste zeilen={gesamt} ohne={gesamtOhne} ohneWert="0 ✓" ich={ich} wert={(z) => `${z.richtig} ✓`} leerText="Diese Woche hat noch niemand gespielt." />
       </section>
       <p className="hinweis klein">Die Wochenranglisten beginnen jeden Montag neu.</p>
     </div>

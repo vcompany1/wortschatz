@@ -15,7 +15,7 @@ Opción extra y divertida, **aparte de «Lernen»**: usa las mismas cartas, pero
 
 ## 2. Modos
 
-- **Runde (10 preguntas):** cuenta la precisión, con un extra por rapidez. Cada respuesta correcta da 100 puntos, más hasta +50 si respondes en menos de 3 s (0 a partir de 12 s), más hasta +30 por racha (desde 3 aciertos seguidos). El ranking se ordena por puntos y, en caso de empate, por el menor tiempo.
+- **Runde (10 preguntas):** cuenta la precisión, con un extra por rapidez. Cada respuesta correcta da 100 puntos, más hasta +50 si respondes en menos de 3 s (0 a partir de 12 s), más hasta +30 por racha (desde 3 aciertos seguidos). El ranking se ordena por puntos y, en caso de empate, por el menor tiempo. **El tiempo es privado**: cada uno lo ve en su propio resultado, pero ni el ranking ni el servidor lo muestran a los demás.
 - **Sprint (60 s):** tantas como puedas. Cada correcta da 100 puntos más la racha (hasta +30). **Cada fallo resta 2 segundos**, para que no compense responder al azar.
 
 ## 3. Tipos de pregunta
@@ -33,7 +33,7 @@ Cada carta aparece **una sola vez** por partida mientras queden cartas, y nunca 
 
 - **Por deck y modo:** «Alle Karten» y cada «Deck von …», con las pestañas **Woche** y **Allzeit**. «Mein Deck» no tiene ranking propio porque es distinto para cada uno; solo cuenta para la clasificación semanal.
 - **Wochenwertung:** suma de respuestas correctas en todas las partidas de la semana.
-- **Todos los registrados aparecen**: quien aún no ha jugado sale debajo de cada lista como «Noch nicht gespielt: …», sin puesto ni medalla.
+- **Todos los registrados aparecen**: quien aún no ha jugado sale en cada lista, debajo de los que han jugado, en gris, sin puesto ni medalla («noch nicht gespielt» / «0 ✓»).
 - **Klassenziel:** 1000 respuestas correctas por semana entre todos, con una barra de progreso.
 - La semana es la ISO (de lunes a domingo), con la hora de Basilea.
 

@@ -46,6 +46,13 @@ describe('POST /api/spiel', () => {
     expect(r.body.ergebnis.punkte).toBe(0);
   });
 
+  it('bei Punktgleichstand entscheidet die (private) Zeit', async () => {
+    await aufruf(spiel, { method: 'POST', headers: ANNA, body: { deck: 'alle', modus: 'sprint', antworten: richtig(5000) } });
+    await aufruf(spiel, { method: 'POST', headers: BEN, body: { deck: 'alle', modus: 'sprint', antworten: richtig(3000) } });
+    const r = await aufruf(spiel, { headers: ANNA, query: { deck: 'alle', modus: 'sprint' } });
+    expect(r.body.deck.woche.map((z) => z.slug)).toEqual(['ben', 'anna']);
+  });
+
   it('ein schlechteres Spiel überschreibt den Rekord nicht, zählt aber für die Woche', async () => {
     await aufruf(spiel, { method: 'POST', headers: ANNA, body: { deck: 'alle', modus: 'runde', antworten: richtig() } });
     const r = await aufruf(spiel, { method: 'POST', headers: ANNA, body: { deck: 'alle', modus: 'runde', antworten: richtig(20000).slice(0, 1) } });
@@ -93,6 +100,8 @@ describe('GET /api/spiel', () => {
     expect(r.body.deck.allzeitOhne).toEqual([]);
     expect(r.body.klasse).toEqual({ richtig: 6, ziel: 1000 });
     expect(r.body.ich.rekordWoche.punkte).toBe(460);
+    // Die Spielzeit der anderen bleibt privat
+    for (const z of [...r.body.deck.woche, ...r.body.deck.allzeit]) expect(z).not.toHaveProperty('zeitMs');
   });
 
   it('alle Angemeldeten stehen in der Wochenwertung, auch ohne Spiel', async () => {

@@ -22,13 +22,15 @@ const wochenSpiel = (n, kw) => (n.spiel?.woche === kw ? n.spiel : null);
 
 export function ranglisten(nutzer, deck, modus, kw) {
   const key = rekordSchluessel(deck, modus);
-  const zeile = (n, r) => r && { name: n.name, slug: n.slug, punkte: r.punkte, richtig: r.richtig, fragen: r.fragen, zeitMs: r.zeitMs };
-  const sortieren = (a, b) => b.punkte - a.punkte || a.zeitMs - b.zeitMs;
+  // Die Spielzeit bleibt privat: sie entscheidet nur bei Punktgleichstand und wird nicht mitgeschickt.
+  const zeile = (n, r) => r && { name: n.name, slug: n.slug, punkte: r.punkte, richtig: r.richtig, fragen: r.fragen, _zeit: r.zeitMs };
+  const sortieren = (a, b) => b.punkte - a.punkte || a._zeit - b._zeit;
+  const ohneZeit = ({ _zeit, ...rest }) => rest;
 
   const deckListen = deck === 'mein' ? null : {
     woche: nutzer.map((n) => { const r = n.spiel?.rekorde?.[key]?.woche; return r?.kw === kw ? zeile(n, r) : null; })
-      .filter(Boolean).sort(sortieren),
-    allzeit: nutzer.map((n) => zeile(n, n.spiel?.rekorde?.[key]?.allzeit)).filter(Boolean).sort(sortieren),
+      .filter(Boolean).sort(sortieren).map(ohneZeit),
+    allzeit: nutzer.map((n) => zeile(n, n.spiel?.rekorde?.[key]?.allzeit)).filter(Boolean).sort(sortieren).map(ohneZeit),
   };
   // Alle Angemeldeten erscheinen, auch wer noch nicht gespielt hat (dann am Ende, ohne Punkte).
   const nachName = (a, b) => a.name.localeCompare(b.name, 'de');

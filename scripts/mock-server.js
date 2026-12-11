@@ -8,7 +8,7 @@ import { join, extname, resolve } from 'node:path';
 
 const WURZEL = resolve(import.meta.dirname, '..');
 const DATEN = resolve(process.env.DATEN_ORDNER || join(WURZEL, '..', 'wortschatz-daten'));
-Object.assign(process.env, { DATA_REPO: 'mock/daten', DATA_BRANCH: 'test', GITHUB_TOKEN: 'mock', CLASS_PIN: '1234', TEACHER_PIN: '987654', ANTHROPIC_API_KEY: 'mock', DAILY_CARD_LIMIT: '20', NEW_CARDS_PER_DAY: '10' });
+Object.assign(process.env, { DATA_REPO: 'mock/daten', DATA_BRANCH: 'test', GITHUB_TOKEN: 'mock', CLASS_PIN: process.env.MOCK_CLASS_PIN || '1234', TEACHER_PIN: '987654', ANTHROPIC_API_KEY: 'mock', DAILY_CARD_LIMIT: '20', NEW_CARDS_PER_DAY: '10' });
 
 // --- gefälschtes GitHub ---
 const dateien = new Map();
