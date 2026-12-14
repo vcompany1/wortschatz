@@ -15,11 +15,16 @@ export function apiKonfigurieren({ aktuelleSitzung, abmelden }) {
   beiAbmeldung = abmelden;
 }
 
-async function anfrage(pfad, { method = 'GET', body, keepalive = false } = {}) {
+// als: eine andere Sitzung als die aktuelle (z. B. direkt nach der Schnupperrunde);
+// gastPin: nur der PIN, noch ohne Namen (nur Karten lesen).
+async function anfrage(pfad, { method = 'GET', body, keepalive = false, als = null, gastPin = null } = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  if (sitzung) {
-    headers['x-pin'] = sitzung.pin;
-    headers['x-nutzer'] = encodeURIComponent(sitzung.slug);
+  const s = als ?? (gastPin ? null : sitzung);
+  if (s) {
+    headers['x-pin'] = s.pin;
+    headers['x-nutzer'] = encodeURIComponent(s.slug);
+  } else if (gastPin) {
+    headers['x-pin'] = gastPin;
   }
   let res;
   try {
@@ -29,7 +34,7 @@ async function anfrage(pfad, { method = 'GET', body, keepalive = false } = {}) {
   }
   const daten = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && sitzung) beiAbmeldung();
+    if (res.status === 401 && sitzung && s === sitzung) beiAbmeldung();
     const fehler = new ApiFehler(daten.fehler || 'Da ist etwas schiefgelaufen.', res.status);
     fehler.daten = daten;
     throw fehler;
@@ -49,7 +54,8 @@ export const api = {
   deck: (aktion, id) => anfrage('/api/nutzer', { method: 'POST', body: { aktion, id } }),
   deckMehrere: (ids) => anfrage('/api/nutzer', { method: 'POST', body: { aktion: 'mehrere', ids } }),
   rangliste: (deck, modus) => anfrage(`/api/spiel?deck=${encodeURIComponent(deck)}&modus=${modus}`),
-  spielErgebnis: (deck, modus, antworten) => anfrage('/api/spiel', { method: 'POST', body: { deck, modus, antworten } }),
+  spielErgebnis: (deck, modus, antworten, als = null) => anfrage('/api/spiel', { method: 'POST', body: { deck, modus, antworten }, als }),
+  gastKarten: (pin) => anfrage('/api/karten', { gastPin: pin }),
   fortschritt: (updates, { keepalive = false } = {}) =>
     anfrage('/api/fortschritt', { method: 'POST', body: { updates }, keepalive }),
 };

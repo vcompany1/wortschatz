@@ -16,11 +16,13 @@ export async function falscherPin(res) {
 /**
  * Prüft x-pin und x-nutzer. Gibt { rolle, slug, gruppe } zurück,
  * oder schickt selbst eine Fehlerantwort und gibt null zurück.
+ * gastErlaubt: nur mit PIN, noch ohne Namen (Schnupperrunde, SPIEL.md) → slug null, nur lesen.
  */
-export async function anmeldung(req, res) {
+export async function anmeldung(req, res, { gastErlaubt = false } = {}) {
   const a = await anmeldungAusPin(req.headers['x-pin']);
   if (!a) { await falscherPin(res); return null; }
   const nutzer = slug(decodeURIComponent(String(req.headers['x-nutzer'] ?? '')));
+  if (!nutzer && gastErlaubt) return { rolle: 'gast', gruppe: a.gruppe, slug: null };
   if (!nutzer) { fehler(res, 401, 'Bitte melde dich neu an.'); return null; }
   return { rolle: a.rolle, gruppe: a.gruppe, slug: nutzer };
 }

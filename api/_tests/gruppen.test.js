@@ -168,3 +168,20 @@ describe('Spiel pro Gruppe', () => {
     expect(k.body.gesamtOhne.map((x) => x.slug)).toEqual(['maryna', 'victor']);
   });
 });
+
+describe('Schnupperrunde: Karten nur mit PIN', () => {
+  it('ohne Namen darf man die Karten der Gruppe lesen, aber nichts ändern', async () => {
+    const r = await aufruf(karten, { headers: { 'x-pin': KLASSE_PIN } });
+    expect(r.status).toBe(200);
+    expect(r.body.karten.map((k) => k.id)).toEqual(['erziehung', 'ergebnis', 'geheim']);
+    expect(r.body.karten.every((k) => k.eigene === false && !('erstelltVon' in k))).toBe(true);
+    const neu = { wort: 'Birne', wortart: 'Nomen', artikel: 'die', plural: 'x', bedeutung: 'Eine Erklärung.', beispiele: ['Ein Satz.'] };
+    expect((await aufruf(karten, { method: 'POST', body: { karte: neu }, headers: { 'x-pin': KLASSE_PIN } })).status).toBe(401);
+    expect((await aufruf(nutzer, { headers: { 'x-pin': KLASSE_PIN } })).status).toBe(401);
+    expect((await aufruf(spiel, { query: { deck: 'alle' }, headers: { 'x-pin': KLASSE_PIN } })).status).toBe(401);
+  });
+  it('mit falschem PIN gibt es nichts', async () => {
+    const r = await aufruf(karten, { headers: { 'x-pin': '0000' } });
+    expect(r.status).toBe(401);
+  });
+});

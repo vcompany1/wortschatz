@@ -11,7 +11,7 @@ const FEEDBACK_RICHTIG_MS = 550;
 const FEEDBACK_FALSCH_MS = 1700;
 
 // ---------------------------------------------------------------- Spiel
-function Spiel({ fragen, modus, kartenNachId, onFertig, onAbbrechen }) {
+export function Spiel({ fragen, modus, kartenNachId, onFertig, onAbbrechen }) {
   const [index, setIndex] = useState(0);
   const [antworten, setAntworten] = useState([]);
   const [feedback, setFeedback] = useState(null); // { gewaehlt, richtig, plus }
@@ -145,7 +145,7 @@ function Spiel({ fragen, modus, kartenNachId, onFertig, onAbbrechen }) {
 }
 
 // ---------------------------------------------------------------- Countdown
-function Countdown({ onFertig }) {
+export function Countdown({ onFertig }) {
   const [n, setN] = useState(3);
   useEffect(() => {
     if (n === 0) { onFertig(); return undefined; }

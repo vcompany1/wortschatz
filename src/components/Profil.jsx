@@ -3,16 +3,40 @@ import Modal from './Modal.jsx';
 import { useDaten } from '../daten.jsx';
 import { senden } from '../lib/sync.js';
 import { alleSitzungen, sitzungsSchluessel, istKlasse } from '../lib/sitzung.js';
+import { einladungsLink, tageMitKarten, tagKurz } from '../lib/schnupper.js';
 
-export default function Profil({ sitzung, onAbmelden, onWechseln, onBeitreten }) {
+export default function Profil({ sitzung, onAbmelden, onWechseln, onBeitreten, onRundgang }) {
   const [frage, setFrage] = useState(false);
   const [wechselt, setWechselt] = useState(false);
+  const [tag, setTag] = useState(null);
+  const [geteilt, setGeteilt] = useState('');
   const { ich, karten, speicher } = useDaten();
   const eigene = karten?.filter((k) => k.eigene).length;
   const andere = alleSitzungen().filter((s) => sitzungsSchluessel(s) !== sitzungsSchluessel(sitzung));
   const rolle = sitzung.rolle === 'lehrerin'
     ? `${istKlasse(sitzung) ? 'Lehrperson' : 'Gruppenleitung'} · voller Zugriff`
     : 'Lernende/r';
+
+  // Schnupperrunde teilen: nur in der Klasse und nur mit dem Klassen-PIN (nie mit einem Leitungs-PIN).
+  const tage = istKlasse(sitzung) && sitzung.rolle === 'schueler' ? tageMitKarten(karten) : [];
+  const gewaehlt = tag ?? tage[0]?.tag;
+
+  async function teilen() {
+    const url = einladungsLink(window.location.origin, sitzung.pin, gewaehlt);
+    const text = `Wie gut kennst du die Wörter vom ${tagKurz(gewaehlt)}? 10 Fragen – spiel mit!`;
+    setGeteilt('');
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Wortschatz', text, url }); return; }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      setGeteilt('Link kopiert – jetzt einfach im Chat einfügen.');
+    } catch {
+      setGeteilt(url);
+    }
+  }
 
   // Vor dem Wechsel die ausstehenden Bewertungen dieser Gruppe hochladen (mit dem PIN dieser Gruppe).
   async function wechseln(s) {
@@ -49,6 +73,22 @@ export default function Profil({ sitzung, onAbmelden, onWechseln, onBeitreten })
         </div>
       )}
 
+      {tage.length > 0 && (
+        <div className="teilen-karte">
+          <h2>Schnupperrunde teilen</h2>
+          <p className="hinweis">Ein Link für die Klasse: 10 Fragen zu den Wörtern eines Tages – ohne Anmeldung. Danach Vorname eingeben und schon ist man dabei.</p>
+          <label className="feld">
+            <span className="feld-label">Wörter vom</span>
+            <select value={gewaehlt} onChange={(e) => { setTag(e.target.value); setGeteilt(''); }}>
+              {tage.map((t) => <option key={t.tag} value={t.tag}>{tagKurz(t.tag)} ({t.anzahl} Wörter)</option>)}
+            </select>
+          </label>
+          <button className="knopf haupt gross voll" onClick={teilen}>Link teilen</button>
+          {geteilt && <p className="hinweis teilen-link">{geteilt}</p>}
+        </div>
+      )}
+
+      <button className="knopf gross voll" onClick={onRundgang}>Rundgang durch die App</button>
       <button className="knopf gross voll" onClick={async () => { await senden(speicher); onBeitreten(); }}>
         Einer weiteren Gruppe beitreten
       </button>

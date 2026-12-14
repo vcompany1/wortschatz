@@ -214,7 +214,7 @@ Wortfamilie erziehen
 - Las secciones vacías no se muestran.
 
 ### 4.6 Profil
-Grupo, nombre, rol, cartas creadas, cartas en el deck. Otros grupos en los que está la persona («wechseln»), «Einer weiteren Gruppe beitreten» y «Abmelden» (solo del grupo actual).
+Grupo, nombre, rol, cartas creadas, cartas en el deck. Otros grupos en los que está la persona («wechseln»), «Einer weiteren Gruppe beitreten» y «Abmelden» (solo del grupo actual). En la clase, «Schnupperrunde teilen» (enlace de invitación, ver SPIEL.md) y «Rundgang durch die App».
 
 ---
 

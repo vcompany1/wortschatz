@@ -54,3 +54,14 @@ Cada carta aparece **una sola vez** por partida mientras queden cartas, y nunca 
 - **Equipos** (por ejemplo, mesa contra mesa) que juntan sus puntos: la combinación de competición y colaboración es la que mejor funciona según Sailer & Homner.
 - **Modo clase en directo** tipo Kahoot, con la profesora proyectando las preguntas.
 - **Respuesta escrita** (sin opciones) como nivel «Profi»: más difícil y más eficaz para recordar.
+
+## Schnupperrunde (enlace de invitación)
+
+Objetivo: que más gente de la clase pruebe la app. Primero se juega y después uno se registra, cuando ya hay un motivo (su puesto en el ranking).
+
+- **Enlace**: `https://wortschatz-phi.vercel.app/#runde=<PIN>&tag=<AAAA-MM-DD>`. El PIN va en la parte `#`, que el navegador nunca envía al servidor ni queda en registros; la app la lee al arrancar (también con `hashchange`) y la borra de la barra de direcciones al momento (`src/lib/schnupper.js`).
+- **Quién lo comparte**: en el Profil, «Schnupperrunde teilen», solo en la clase y solo con el rol `schueler` (un enlace nunca lleva el PIN de la profesora). Se elige el día entre los últimos 5 con cartas nuevas (`erstelltAm`); se comparte con el menú del móvil o se copia.
+- **Ronda**: Runde normal de 10 preguntas con las cartas creadas ese día (si ese día no hay ninguna, las del último día con cartas). Los distractores salen de todas las cartas del grupo. Para cargarlas basta el PIN: `GET /api/karten` acepta un «gast» sin `x-nutzer`, **solo lectura** (sin `erstelltVon`; POST/PUT/DELETE, `nutzer` y `spiel` siguen pidiendo nombre).
+- **Después**: «Wie heisst du?» → `POST /api/login` (con el «Bist du das?» de siempre) → el resultado se envía como partida normal (`deck: alle`, `modus: runde`), así que **cuenta en el ranking** y se muestra el puesto de la semana. Quien ya tenía sesión en ese grupo juega con su nombre y el resultado se guarda al momento, sin paseo.
+- **Paseo por la app** (`Rundgang.jsx`): una hoja sobre la navegación que va cambiando de pestaña para enseñar la pantalla real: ranking → copiar al deck las palabras del día (un toque) → Lernen (valorar schwer/mittel/leicht) → Neue Karte (IA) → Karten (decks) → Spielen (Runde/Sprint) → añadir a la pantalla de inicio. Se puede saltar y repetir desde el Profil.
+- **Vista previa en WhatsApp**: etiquetas Open Graph en `index.html` e imagen `public/vorschau.png`.

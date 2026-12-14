@@ -36,7 +36,8 @@ async function deckAendern(gruppe, nutzerSlug, aendern, nachricht) {
 }
 
 export default sicher(async (req, res) => {
-  const wer = await anmeldung(req, res);
+  // Lesen geht auch ohne Namen (Schnupperrunde per Link); alles andere braucht eine angemeldete Person.
+  const wer = await anmeldung(req, res, { gastErlaubt: req.method === 'GET' });
   if (!wer) return;
   res.setHeader('Cache-Control', 'private, no-store');
 
