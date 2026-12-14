@@ -381,3 +381,5 @@ h1, h2, h3, p { margin: 0; }
 .rundgang-punkte span { width: 7px; height: 7px; border-radius: 50%; background: var(--linie); }
 .rundgang-punkte span.aktiv { background: var(--gruen); width: 18px; border-radius: 4px; }
 @keyframes rundgang-rein { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.gruppen-hinweis { background: var(--gruen-hell, var(--karte)); border: 1px solid var(--gruen); color: var(--text); border-radius: 12px; padding: 10px 14px; font-size: 0.95rem; margin-bottom: 4px; }
+.gruppen-hinweis strong { color: var(--gruen); }

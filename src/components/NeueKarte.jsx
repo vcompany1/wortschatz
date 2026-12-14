@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useDaten } from '../daten.jsx';
+import { alleSitzungen } from '../lib/sitzung.js';
 import { karteBereinigen } from '../lib/karte.js';
 import KarteFormular, { zuFormular, ausFormular } from './KarteFormular.jsx';
 import Rueckseite from './Rueckseite.jsx';
 
 export default function NeueKarte({ onTab }) {
-  const { ich, karteHinzu, deckAendern, restSetzen } = useDaten();
+  const { ich, karteHinzu, deckAendern, restSetzen, sitzung } = useDaten();
+  // Wer in mehreren Gruppen ist, sieht deutlich, in welche Gruppe die neue Karte kommt.
+  const gruppenHinweis = alleSitzungen().length > 1 && (
+    <p className="gruppen-hinweis">Neue Karte für: <strong>{sitzung.gruppe?.name ?? 'Deutschklasse'}</strong> · wechseln im Profil</p>
+  );
   const [eingabe, setEingabe] = useState('');
   const [zustand, setZustand] = useState('eingabe'); // eingabe | laedt | entwurf | duplikat | gespeichert
   const [formular, setFormular] = useState(null);
@@ -88,6 +93,7 @@ export default function NeueKarte({ onTab }) {
     return (
       <section className="seite">
         <h1 className="seiten-titel">Neue Karte</h1>
+        {gruppenHinweis}
         <form className="neu-form" onSubmit={(e) => { e.preventDefault(); if (eingabe.trim()) erstellen(false); }}>
           <label className="feld">
             <span className="feld-label">Wort, Ausdruck oder Verb</span>
@@ -113,6 +119,7 @@ export default function NeueKarte({ onTab }) {
     return (
       <section className="seite">
         <h1 className="seiten-titel">Neue Karte</h1>
+        {gruppenHinweis}
         <div className="info-box">Diese Karte gibt es schon.</div>
         <Rueckseite karte={duplikat.karte} />
         {duplikat.imDeck
@@ -129,6 +136,7 @@ export default function NeueKarte({ onTab }) {
     return (
       <section className="seite">
         <h1 className="seiten-titel">Neue Karte</h1>
+        {gruppenHinweis}
         <p className="erfolg">✓ Gespeichert und in deinem Deck</p>
         <Rueckseite karte={gespeichert} />
         <button className="knopf haupt gross voll" onClick={neuAnfangen}>Noch eine Karte</button>
@@ -141,6 +149,7 @@ export default function NeueKarte({ onTab }) {
   return (
     <section className="seite">
       <h1 className="seiten-titel">Entwurf prüfen</h1>
+        {gruppenHinweis}
       <p className="hinweis">Die KI kann sich irren. Lies alles kurz durch und korrigiere, was nicht stimmt.</p>
       {hinweis && <div className="achtung"><h3>Hinweis</h3><p>{hinweis}</p></div>}
       <KarteFormular wert={formular} onChange={setFormular} />
