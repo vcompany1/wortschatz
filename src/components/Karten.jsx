@@ -11,6 +11,12 @@ import { karteBereinigen } from '../lib/karte.js';
 const sortKey = (k) => k.schluessel.replace(/\([^)]*\)/g, '').replace(/[^\p{L}\s]/gu, '').trim();
 const sortieren = (a, b) => sortKey(a).localeCompare(sortKey(b), 'de');
 
+const datumKurz = (t) => { const [, m, d] = t.split('-'); return `${Number(d)}.${Number(m)}.`; };
+
+// Reihenfolge merken (pro Gerät): 'az' | 'neu'
+const ORDNUNG = 'wortschatz.kartenordnung';
+const ordnungLesen = () => { try { return localStorage.getItem(ORDNUNG) === 'neu' ? 'neu' : 'az'; } catch { return 'az'; } };
+
 export default function Karten() {
   const { karten, ich, fehler, laden, deckAendern, deckUebernehmen, sitzung, karteErsetzen, karteWeg } = useDaten();
   const [bearbeiten, setBearbeiten] = useState(null); // Formularzustand
@@ -22,6 +28,12 @@ export default function Karten() {
   const [suche, setSuche] = useState('');
   const [offenId, setOffenId] = useState(null);
   const [meldung, setMeldung] = useState('');
+  const [ordnung, setOrdnung] = useState(ordnungLesen);
+
+  function ordnungSetzen(o) {
+    setOrdnung(o);
+    try { localStorage.setItem(ORDNUNG, o); } catch { /* egal */ }
+  }
 
   useEffect(() => {
     api.nutzerListe().then((r) => setPersonen(r.nutzer)).catch(() => {});
@@ -46,8 +58,17 @@ export default function Karten() {
     }
     const q = schluessel(suche);
     if (q) liste = liste.filter((k) => k.schluessel.includes(q) || k.wort.toLowerCase().includes(suche.trim().toLowerCase()));
-    return [...liste].sort(sortieren);
-  }, [karten, ansicht, fremdesDeck, meinDeck, suche]);
+    if (ordnung === 'az') return [...liste].sort(sortieren);
+    // Neueste zuerst: in einem Deck nach dem Zeitpunkt, an dem die Karte ins Deck kam (Reihenfolge des Decks);
+    // bei allen Karten nach dem Erstellungstag, am selben Tag die zuletzt erstellte zuerst.
+    if (ansicht === 'alle') {
+      const index = new Map(karten.map((k, i) => [k.id, i]));
+      return [...liste].sort((a, b) => (b.erstelltAm ?? '').localeCompare(a.erstelltAm ?? '') || index.get(b.id) - index.get(a.id));
+    }
+    const deck = ansicht === 'mein' ? ich.deck : fremdesDeck;
+    const pos = new Map(deck.map((id, i) => [id, i]));
+    return [...liste].sort((a, b) => (pos.get(b.id) ?? -1) - (pos.get(a.id) ?? -1));
+  }, [karten, ansicht, fremdesDeck, meinDeck, suche, ordnung, ich?.deck]);
 
   // Karten dieser Ansicht, die noch nicht in meinem Deck sind (in der Reihenfolge des Decks / der Klasse).
   const fehlende = useMemo(() => {
@@ -213,6 +234,11 @@ export default function Karten() {
         <input type="search" placeholder="Wort suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="Wort suchen" />
       </div>
 
+      <div className="ordnung" role="group" aria-label="Reihenfolge">
+        <button className={ordnung === 'az' ? 'aktiv' : ''} aria-pressed={ordnung === 'az'} onClick={() => ordnungSetzen('az')}>A–Z</button>
+        <button className={ordnung === 'neu' ? 'aktiv' : ''} aria-pressed={ordnung === 'neu'} onClick={() => ordnungSetzen('neu')}>Neueste zuerst</button>
+      </div>
+
       {fehler && (
         <div className="leer">
           <p className="fehler">{fehler}</p>
@@ -230,7 +256,10 @@ export default function Karten() {
               {sichtbar.map((k) => (
                 <li key={k.id}>
                   <button onClick={() => setOffenId(k.id)}>
-                    <span className="liste-wort">{k.wort}</span>
+                    <span className="liste-wort">
+                      {k.wort}
+                      {ordnung === 'neu' && k.erstelltAm && <small className="liste-datum">{datumKurz(k.erstelltAm)}</small>}
+                    </span>
                     <span className="liste-rechts">
                       <span className="liste-wortart">{k.wortart}</span>
                       <span className={`im-deck ${meinDeck.has(k.id) ? 'ja' : ''}`} aria-label={meinDeck.has(k.id) ? 'In meinem Deck' : undefined}>

@@ -152,6 +152,8 @@ Navegación inferior con 5 pestañas: **Lernen · Spielen · Neue Karte · Karte
   - «Zu meinem Deck hinzufügen» / «Aus meinem Deck entfernen»
   - «Bearbeiten» y «Löschen» (solo si `eigene` o profesora; borrar pide confirmación con un modal propio, **sin** `window.confirm`)
 
+**Orden de la lista**: «A–Z» (por defecto) o «Neueste zuerst», recordado en el móvil (`wortschatz.kartenordnung`). En un deck («Mein Deck» o el de otra persona), «Neueste zuerst» sigue el orden en que las cartas entraron en ese deck (la lista `deck` crece por el final); en «Alle Karten», por `erstelltAm` y, dentro del mismo día, la última creada primero. En ese modo cada carta muestra su fecha de creación. Sirve para encontrar enseguida una carta recién creada y corregirla o borrarla.
+
 ### 4.2 Neue Karte
 1. Campo «Wort, Ausdruck oder Verb» + botón **«Rückseite erstellen»**. Debajo: «Heute noch 17 von 20 Karten».
 2. `POST /api/generieren`:

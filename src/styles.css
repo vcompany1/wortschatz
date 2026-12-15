@@ -387,3 +387,9 @@ h1, h2, h3, p { margin: 0; }
 /* Lernen: Zeitraum wählen */
 .lern-filter { display: block; }
 .lern-filter select { width: 100%; min-height: 48px; font: inherit; font-weight: 600; color: var(--text); background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 14px; }
+
+/* Karten: Reihenfolge */
+.ordnung { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 4px; }
+.ordnung button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--text-leise); font: inherit; font-weight: 600; }
+.ordnung button.aktiv { background: var(--gruen); color: var(--karte); }
+.liste-datum { display: block; font-size: 0.78rem; font-weight: 400; color: var(--text-leise); margin-top: 2px; }
