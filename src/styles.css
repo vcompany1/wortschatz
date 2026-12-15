@@ -383,3 +383,7 @@ h1, h2, h3, p { margin: 0; }
 @keyframes rundgang-rein { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .gruppen-hinweis { background: var(--gruen-hell, var(--karte)); border: 1px solid var(--gruen); color: var(--text); border-radius: 12px; padding: 10px 14px; font-size: 0.95rem; margin-bottom: 4px; }
 .gruppen-hinweis strong { color: var(--gruen); }
+
+/* Lernen: Zeitraum wählen */
+.lern-filter { display: block; }
+.lern-filter select { width: 100%; min-height: 48px; font: inherit; font-weight: 600; color: var(--text); background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 14px; }

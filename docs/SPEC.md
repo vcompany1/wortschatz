@@ -152,6 +152,10 @@ Navegación inferior con 5 pestañas: **Lernen · Spielen · Neue Karte · Karte
   - «Zu meinem Deck hinzufügen» / «Aus meinem Deck entfernen»
   - «Bearbeiten» y «Löschen» (solo si `eigene` o profesora; borrar pide confirmación con un modal propio, **sin** `window.confirm`)
 
+**Filtro de cartas** (`src/lib/filter.js`): un selector arriba en Lernen limita la sesión a las cartas de mi deck según el día en que se crearon (`erstelltAm`, el día de clase de esa palabra). Opciones: «Ganzes Deck», «Letzte 7 Tage», «Letzte 15 Tage», «Letzter Monat» (30 días) y cada uno de los últimos 7 días con palabras nuevas («Heute», «Gestern», «So 13.12.»…), con el número de cartas. Se guarda por persona y grupo en el móvil (`wortschatz.lernfilter.<…>`); un día suelto de hace más de 7 días vuelve a «Ganzes Deck».
+- Con filtro, la repetición espaciada funciona igual (vencidas + nuevas del periodo), pero **sin el límite de nuevas por día**: si eliges unos días concretos, quieres estudiar esas palabras.
+- Si en el periodo no queda nada pendiente: «Trotzdem üben» repasa todas las cartas del periodo mezcladas, **sin valoración**: no se guarda nada ni cambia el plan (repasar antes de tiempo con «leicht» inflaría los intervalos). «Schwer» repite la carta en la misma sesión.
+
 ### 4.2 Neue Karte
 1. Campo «Wort, Ausdruck oder Verb» + botón **«Rückseite erstellen»**. Debajo: «Heute noch 17 von 20 Karten».
 2. `POST /api/generieren`:
